@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import GoodreadsImport from "@/components/GoodreadsImport";
+import GoodreadsCovers from "@/components/GoodreadsCovers";
+import GoodreadsStopped from "@/components/GoodreadsStopped";
+import FindGenres from "@/components/FindGenres";
 
 type Person = { id: string; username: string };
 type ClubSummary = { id: string; name: string; created_by: string};
@@ -334,10 +338,17 @@ export default function ProfilePage() {
                 </ul>
               )}
             </section>
-
-            <section className="rounded-2xl border border-dashed border-[#DCCFBD] p-6">
-              <h2 className="font-serif text-2xl">Reading challenges</h2>
-              <p className="mt-2 text-sm italic text-[#8C7D6A]">Coming soon.</p>
+              <GoodreadsImport />
+              <GoodreadsCovers />
+              <GoodreadsStopped />
+              <FindGenres />
+                        <section className="rounded-2xl border border-[#E5D8C5] bg-white/80 p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-serif text-2xl">Reading challenges</h2>
+                <Link href="/challenges" className="text-sm underline">
+                  Open my challenges
+                </Link>
+              </div>
             </section>
 
                         <section className="rounded-2xl border border-[#E5D8C5] bg-white/80 p-6">

@@ -10,7 +10,17 @@ type CoverFieldProps = {
   remove: boolean;
   onFileChange: (file: File | null) => void;
   onRemoveChange: (remove: boolean) => void;
+  url?: string;
+  onUrlChange?: (url: string) => void;
 };
+
+function looksLikeImageUrl(value: string) {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export default function CoverField({
   title,
@@ -20,8 +30,11 @@ export default function CoverField({
   remove,
   onFileChange,
   onRemoveChange,
+  url = "",
+  onUrlChange,
 }: CoverFieldProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [brokenUrl, setBrokenUrl] = useState("");
 
   useEffect(() => {
     if (!file) {
@@ -29,11 +42,14 @@ export default function CoverField({
       return;
     }
 
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
 
-    return () => URL.revokeObjectURL(url);
+    return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
+
+  const typedUrl = url.trim();
+  const typedValid = looksLikeImageUrl(typedUrl);
 
   const automaticUrl =
     coverId != null && coverId > 0
@@ -42,47 +58,91 @@ export default function CoverField({
 
   const shownUrl = previewUrl
     ? previewUrl
-    : remove
-      ? automaticUrl
-      : (customUrl ?? automaticUrl);
+    : typedValid
+      ? typedUrl
+      : remove
+        ? automaticUrl
+        : (customUrl ?? automaticUrl);
 
   const source = previewUrl
     ? "New cover (not saved yet)"
-    : !remove && customUrl
-      ? "Your custom cover"
-      : automaticUrl
-        ? "Automatic cover"
-        : "No cover";
+    : typedValid
+      ? "Cover from link (not saved yet)"
+      : !remove && customUrl
+        ? "Your custom cover"
+        : automaticUrl
+          ? "Automatic cover"
+          : "No cover";
 
   return (
     <div className="block text-sm">
       <p className="mb-1">Cover</p>
 
-      <div className="flex items-center gap-4 rounded-lg border border-[#d9cbb8] bg-white p-3">
+      <div className="flex items-start gap-4 rounded-lg border border-[#d9cbb8] bg-white p-3">
         <div className="flex h-24 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-[#E8DDCC] text-center text-xs text-[#554536]">
           {shownUrl ? (
             <img
               src={shownUrl}
               alt={`Cover of ${title}`}
+              referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
+              onError={() => setBrokenUrl(shownUrl)}
             />
           ) : (
             <span className="p-1">No cover</span>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-1 space-y-3">
           <p className="text-xs text-[#806b55]">{source}</p>
 
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(event) => {
-              onFileChange(event.target.files?.[0] ?? null);
-              onRemoveChange(false);
-            }}
-            className="block w-full text-xs"
-          />
+          <div>
+            <p className="mb-1 text-xs text-[#806b55]">Upload an image</p>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => {
+                const chosen = event.target.files?.[0] ?? null;
+                onFileChange(chosen);
+                onRemoveChange(false);
+                if (chosen && onUrlChange) onUrlChange("");
+              }}
+              className="block w-full text-xs"
+            />
+          </div>
+
+          {onUrlChange && (
+            <div>
+              <p className="mb-1 text-xs text-[#806b55]">
+                Or paste an image link
+              </p>
+              <input
+                type="url"
+                value={url}
+                onChange={(event) => {
+                  onUrlChange(event.target.value);
+                  onRemoveChange(false);
+                  if (event.target.value.trim()) onFileChange(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.preventDefault();
+                }}
+                placeholder="https://example.com/cover.jpg"
+                className="w-full rounded-lg border border-[#d9cbb8] px-3 py-2 text-xs"
+              />
+              {typedUrl && !typedValid && (
+                <p className="mt-1 text-xs text-red-700">
+                  The link must start with https://
+                </p>
+              )}
+              {typedValid && brokenUrl === typedUrl && (
+                <p className="mt-1 text-xs text-red-700">
+                  That link didn&apos;t load as an image. Try &quot;Copy image
+                  address&quot; instead of the page address, or upload the file.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-3 text-xs">
             {file && (
@@ -95,7 +155,17 @@ export default function CoverField({
               </button>
             )}
 
-            {customUrl && !file && !remove && (
+            {typedUrl && (
+              <button
+                type="button"
+                onClick={() => onUrlChange?.("")}
+                className="underline"
+              >
+                Clear link
+              </button>
+            )}
+
+            {customUrl && !file && !typedUrl && !remove && (
               <button
                 type="button"
                 onClick={() => onRemoveChange(true)}

@@ -528,6 +528,12 @@ async function copySurveyLink() {
                   {survey.description}
                 </p>
               )}
+                            <Link
+                href={`/surveys/${surveyId}/responses`}
+                className="mt-4 inline-block rounded-xl border border-[#DCCFBD] px-4 py-2 text-sm hover:bg-white"
+              >
+                View responses
+              </Link>
             {survey.book_id && (() => {
   const book = libraryBooks.find(
     (item) => item.id === survey.book_id

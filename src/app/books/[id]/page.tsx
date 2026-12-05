@@ -7,10 +7,10 @@ import { supabase } from "@/lib/supabase";
 import CoverField from "@/components/CoverField";
 import { uploadCover } from "@/lib/uploadCover";
 import ReadingDates from "@/components/ReadingDates";
-import BookFormatField from "@/components/Formats";
 import ClubBookLink from "@/components/ClubBookLink";
+import OwnershipField from "@/components/OwnershipField";
 
-type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read";
+type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
 type Book = {
   id: string;
@@ -25,6 +25,7 @@ type Book = {
   custom_cover_url: string | null;
   total_pages: number | null;
   current_page: number;
+  goodreads_read_count: number;
 };
 
 type BookQuote = {
@@ -66,6 +67,7 @@ function BookDetailContent() {
 
   const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
   const [editRemoveCover, setEditRemoveCover] = useState(false);
+  const [editCoverUrl, setEditCoverUrl] = useState("");
 
   function fillEditFields(loadedBook: Book) {
     setEditTitle(loadedBook.title);
@@ -82,6 +84,7 @@ function BookDetailContent() {
 
     setEditCoverFile(null);
     setEditRemoveCover(false);
+    setEditCoverUrl("");
   }
 
   async function loadQuotes(bookId: string) {
@@ -222,6 +225,27 @@ function BookDetailContent() {
         return;
       }
     }
+        const typedCoverUrl = editCoverUrl.trim();
+
+    if (!editCoverFile && typedCoverUrl) {
+      let validUrl = false;
+
+      try {
+        validUrl =
+          new URL(typedCoverUrl).protocol === "https:" &&
+          typedCoverUrl.length <= 2000;
+      } catch {
+        validUrl = false;
+      }
+
+      if (!validUrl) {
+        window.alert("The cover link must be a valid address starting with https://");
+        setSaving(false);
+        return;
+      }
+
+      customCoverUrl = typedCoverUrl;
+    }
 
     try {
       const { data, error: updateError } = await supabase
@@ -241,7 +265,7 @@ function BookDetailContent() {
         })
         .eq("id", book.id)
         .select(
-          "id, title, author, status, rating, genre, description, notes, cover_id, custom_cover_url, total_pages, current_page"
+          "id, title, author, status, rating, genre, description, notes, cover_id, custom_cover_url, total_pages, current_page, goodreads_read_count"
         )
         .single();
 
@@ -417,6 +441,7 @@ function BookDetailContent() {
                       <option value="Reading">Reading</option>
                       <option value="Rereading">Rereading</option>
                       <option value="Read">Read</option>
+                      <option value="Stopped reading">Stopped reading</option>
                     </select>
                   </label>
 
@@ -454,11 +479,17 @@ function BookDetailContent() {
                     remove={editRemoveCover}
                     onFileChange={setEditCoverFile}
                     onRemoveChange={setEditRemoveCover}
+                    url={editCoverUrl}
+                    onUrlChange={setEditCoverUrl}
                   />
 
-                  <ReadingDates bookId={book.id} editable />
-                  <BookFormatField bookId={book.id} />
+                  <ReadingDates 
+                  bookId={book.id} 
+                  editable 
+                  expectedCount={book.goodreads_read_count}
+                  />
                   <ClubBookLink bookId={book.id} />
+                  <OwnershipField bookId={book.id} />
 
                   <label className="block text-sm">
                     Genre
@@ -589,7 +620,10 @@ function BookDetailContent() {
 
             {!isEditing && (
   <section className="mt-8">
-    <ReadingDates bookId={book.id} />
+    <ReadingDates 
+    bookId={book.id} 
+    expectedCount={book.goodreads_read_count}
+    />
   </section>
 )}
 

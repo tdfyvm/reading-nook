@@ -206,9 +206,11 @@ function Heading() {
 export default function ReadingDates({
   bookId,
   editable = false,
+  expectedCount,
 }: {
   bookId: string;
   editable?: boolean;
+  expectedCount?: number;
 }) {
   const [readings, setReadings] = useState<Reading[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -319,11 +321,26 @@ export default function ReadingDates({
   }
 
   if (!loaded) return null;
-  if (!editable && readings.length === 0 && !error) return null;
+  if (
+    !editable && 
+    readings.length === 0 && 
+    !error &&
+    !(expectedCount && expectedCount > 0)
+  ) return null;
 
   return (
     <div className={editable ? "space-y-3" : "mt-3"}>
       <Heading />
+
+      {expectedCount != null && expectedCount > readings.length && (
+  <p className="text-sm text-[#9B6A1F]">
+    Goodreads records {expectedCount} reads, but The Reading Nook has{" "}
+    {readings.length} reading period(s).{" "}
+    {editable
+      ? "Add the missing reading dates below."
+      : "Edit this book to add the missing reading dates."}
+  </p>
+)}
 
       {readings.length > 0 && (
         <ul className="mt-2 space-y-2">

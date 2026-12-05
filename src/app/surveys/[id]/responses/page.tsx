@@ -33,6 +33,7 @@ function SurveyResponsesContent() {
   const [questions, setQuestions] = useState<SurveyQuestion[]>([]);
   const [responses, setResponses] = useState<SurveyResponse[]>([]);
   const [answers, setAnswers] = useState<SurveyAnswer[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -120,6 +121,19 @@ function SurveyResponsesContent() {
 
         answerData = data ?? [];
       }
+
+      const { data: nameData } = await supabase.rpc(
+        "get_survey_respondent_names",
+        { p_survey_id: surveyId }
+      );
+
+      const nameMap: Record<string, string> = {};
+      (nameData ?? []).forEach(
+        (row: { response_id: string; username: string }) => {
+          nameMap[row.response_id] = row.username;
+        }
+      );
+      setNames(nameMap);
 
       setQuestions(questionData ?? []);
       setResponses(responseData ?? []);
@@ -267,8 +281,8 @@ function SurveyResponsesContent() {
                       <h2 className="font-serif text-xl text-[#354638]">
                         Response {responses.length - index}
                       </h2>
-                      <p className="mt-1 text-xs font-medium uppercase tracking-[0.12em] text-[#8A806F]">
-                        Reader submission
+                                            <p className="mt-1 text-sm font-semibold text-[#52664D]">
+                        {names[response.id] ?? "Unknown reader"}
                       </p>
                     </div>
                   </div>

@@ -315,7 +315,10 @@ function RespondToSurveyContent() {
                     )}
                   </section>
                 ))}
-
+                <p className="text-xs text-[#786956]">
+                  The survey&apos;s creator can see who gave which answers.
+                  Other participants only see anonymous summaries.
+                </p>
                 <button
                   type="submit"
                   disabled={submitting}

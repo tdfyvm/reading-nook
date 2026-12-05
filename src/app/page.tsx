@@ -14,8 +14,9 @@ import ReadingDates, {
 import PollNotifications from "@/components/PollNotifications";
 import { FormatsRead } from "@/components/Formats";
 import ClubBookLink from "@/components/ClubBookLink";
+import OwnershipField from "@/components/OwnershipField";
 
-type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read";
+type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
 type Book = {
   id: string;
@@ -34,6 +35,14 @@ type Book = {
   total_pages: number | null;
   current_page: number;
 };
+
+function normalizeKey(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
 
 const bookColors = ["#9DAF91", "#CDAA88", "#B68E8A", "#8C9D78", "#D4B77D", "#6F777F"];
 
@@ -102,7 +111,7 @@ export default function Home() {
       numeric: true,
     });
 
-  if (filter === "Reading" || filter === "Want to read") {
+  if (filter === "Reading" || filter === "Want to read" || filter === "Stopped reading") {
     return [...list].sort(byTitle);
   }
 
@@ -136,7 +145,7 @@ export default function Home() {
   const [newRating, setNewRating] = useState(0);
   const [newGenre, setNewGenre] = useState("");
   const [newNotes, setNewNotes] = useState("");
-  const [newFormat, setNewFormat] = useState("");
+
   const [newReadings, setNewReadings] = useState<DraftReading[]>([]);
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -151,6 +160,7 @@ export default function Home() {
 
   const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
   const [editRemoveCover, setEditRemoveCover] = useState(false);
+  const [editCoverUrl, setEditCoverUrl] = useState("");
 
   const loadBooks = useCallback(async (ownerId: string) => {
     setIsLoading(true);
@@ -348,10 +358,13 @@ if (!cancelled && coverIds.length > 0) {
   }));
 }
       } catch (error) {
-        console.error("Couldn't look up book cover:", error);
-      }
+        console.error("Couldn't look up book cover:", {
+          book: book.title,
+          error,
+      });
     }
   }
+}
 
   void findMissingCovers();
 
@@ -626,6 +639,20 @@ async function saveReadingVersion(book: Book, version: string) {
   setMessage(`Reading version updated for "${book.title}".`);
 }
 
+  const duplicateBook = useMemo(() => {
+    const title = normalizeKey(newTitle);
+    if (!title) return null;
+
+    const author = normalizeKey(newAuthor);
+
+    return (
+      books.find(
+        (book) =>
+          normalizeKey(book.title) === title &&
+          (author === "" || normalizeKey(book.author) === author)
+      ) ?? null
+    );
+  }, [books, newTitle, newAuthor]);
 
   const counts = {
     all: books.length,
@@ -633,6 +660,7 @@ async function saveReadingVersion(book: Book, version: string) {
     rereading: books.filter((book) => book.status === "Rereading").length,
     read: books.filter((book) => book.status === "Read").length,
     wishlist: books.filter((book) => book.status === "Want to read").length,
+    stopped: books.filter((book) => book.status === "Stopped reading").length,
   };
 
   async function addBook(event: React.FormEvent<HTMLFormElement>) {
@@ -645,6 +673,22 @@ async function saveReadingVersion(book: Book, version: string) {
 
   if (!title) {
     setMessage("Please enter a book title.");
+    return;
+  }
+
+  const alreadyHave = books.some(
+    (book) =>
+      normalizeKey(book.title) === normalizeKey(title) &&
+      (newAuthor.trim() === "" ||
+        normalizeKey(book.author) === normalizeKey(author))
+  );
+
+  if (
+    alreadyHave &&
+    !window.confirm(
+      `"${title}" is already in your library. Add it again anyway?`
+    )
+  ) {
     return;
   }
 
@@ -661,7 +705,6 @@ async function saveReadingVersion(book: Book, version: string) {
   rating: newRating,
   genre: newGenre.trim() || null,
   notes: newNotes.trim() || null,
-  format: newFormat || null,
 })
     .select("id, title, author, status, rating, genre, notes, cover_id, custom_cover_url, reading_version, total_pages, current_page")
     .single();
@@ -717,7 +760,6 @@ async function saveReadingVersion(book: Book, version: string) {
   setNewGenre("");
   setNewNotes("");
   setNewReadings([]);
-  setNewFormat("");
   setIsAddFormOpen(false);
   setMessage(`"${title}" was added to your bookshelf.`);
 }
@@ -730,6 +772,7 @@ function startEditing(book: Book) {
   setEditRating(book.rating);
   setEditCoverFile(null);
   setEditRemoveCover(false);
+  setEditCoverUrl("");
   
 setEditTotalPages(
   book.total_pages == null ? "" : String(book.total_pages)
@@ -748,6 +791,7 @@ function cancelEditing() {
   setEditRating(0);
   setEditGenre("");
   setEditNotes("");
+  setEditCoverUrl("");
 }
 
 async function saveBookEdits(
@@ -786,7 +830,27 @@ async function saveBookEdits(
       return;
     }
   }
+    const typedCoverUrl = editCoverUrl.trim();
 
+    if (!editCoverFile && typedCoverUrl) {
+      let validUrl = false;
+
+      try {
+        validUrl =
+          new URL(typedCoverUrl).protocol === "https:" &&
+          typedCoverUrl.length <= 2000;
+      } catch {
+        validUrl = false;
+      }
+
+      if (!validUrl) {
+        setMessage("The cover link must be a valid address starting with https://");
+        setIsSaving(false);
+        return;
+      }
+
+      customCoverUrl = typedCoverUrl;
+    }
   const { data, error } = await supabase
     .from("books")
     .update({
@@ -898,7 +962,7 @@ setBooks((current) =>
             Your library
           </p>
           <nav className="space-y-2">
-            {["All books", "Reading", "Rereading", "Read", "Want to read"].map((item) => (
+            {["All books", "Reading", "Rereading", "Read", "Want to read", "Stopped reading"].map((item) => (
               <button
                 key={item}
                 onClick={() => setFilter(item)}
@@ -917,6 +981,8 @@ setBooks((current) =>
                       ? "↻"
                       : item === "Read"
                         ? "✓"
+                        : item === "Stopped reading"
+                        ? "✕"
                         : "♡"}
                 </span>
                 {item}
@@ -961,7 +1027,23 @@ setBooks((current) =>
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
       Friends
+      </Link>
+    
+        <Link
+      href="/dream-library"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Dream library
     </Link>
+    
+    <Link
+      href="/challenges"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Challenges
+    </Link>
+
+    
         <Link
       href="/calendar"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
@@ -1002,12 +1084,13 @@ setBooks((current) =>
 </header>
 
             <PollNotifications />
-          <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-6">
             <StatCard label="Total books" value={counts.all} icon="📚" />
             <StatCard label="Currently reading" value={counts.reading} icon="☕" />
             <StatCard label="Rereading" value={counts.rereading} icon="↻" />
             <StatCard label="Finished" value={counts.read} icon="🧸" />
             <StatCard label="In your library" value={counts.wishlist} icon="𓍢ִ໋🀦" />
+            <StatCard label="Parted ways" value={counts.stopped} icon="🪦" />
           </div>
 
 {isAddFormOpen && (
@@ -1058,6 +1141,16 @@ setBooks((current) =>
         />
       </div>
 
+      {duplicateBook && (
+        <p
+          role="status"
+          className="rounded-xl border border-[#E4D2A8] bg-[#FFF8E6] p-3 text-sm text-[#7A5B1E]"
+        >
+          You already have &quot;{duplicateBook.title}&quot; by{" "}
+          {duplicateBook.author} in your library ({duplicateBook.status}).
+          Check your shelf before adding it again.
+        </p>
+      )}
       
       <div>
         <label htmlFor="book-status" className="mb-2 block text-sm font-medium">
@@ -1072,6 +1165,7 @@ setBooks((current) =>
           <option value="Want to read">Want to read</option>
           <option value="Reading">Currently reading</option>
           <option value="Read">Finished reading</option>
+          <option value="Stopped reading">Stopped reading</option>
         </select>
       </div>
 
@@ -1164,7 +1258,7 @@ setBooks((current) =>
           </div>
 
           <div className="mb-6 flex flex-wrap gap-2">
-            {["All books", "Reading", "Rereading", "Read", "Want to read"].map((item) => (
+            {["All books", "Reading", "Rereading", "Read", "Want to read", "Stopped reading"].map((item) => (
               <button
                 key={item}
                 onClick={() => setFilter(item)}
@@ -1196,10 +1290,19 @@ setBooks((current) =>
   </div>
 )}
 
-{(filter === "Reading" || filter === "Want to read") && (
+{(filter === "Reading" || filter === "Want to read" || filter === "Stopped reading") && (
   <p className="mb-6 text-sm text-[#9B8B78]">Sorted alphabetically (A–Z)</p>
 )}
-
+{filter === "Stopped reading" && (
+  <div className="mb-6 rounded-2xl border border-[#E4D9C8] bg-[#FBF6EC] p-5">
+    <p className="text-xl">🪦</p>
+    <p className="mt-2 font-serif text-lg">The did-not-finish shelf</p>
+    <p className="mt-1 text-sm leading-6 text-[#756B5D]">
+      I have parted ways with these books for my mental health, and because
+      life is too short to finish books that aren&apos;t it.
+    </p>
+  </div>
+)}
           {isLoading ? (
             <div className="rounded-2xl border border-dashed border-[#DCCFBD] p-12 text-center">
               <div className="mb-3 text-3xl">📖</div>
@@ -1562,6 +1665,7 @@ setBooks((current) =>
                             <option value="Reading">Reading</option>
                             <option value="Rereading">Rereading</option>  
                             <option value="Read">Read</option>
+                            <option value="Stopped reading">Stopped reading</option>
                           </select>
                         </div>
 
@@ -1600,10 +1704,13 @@ setBooks((current) =>
                           remove={editRemoveCover}
                           onFileChange={setEditCoverFile}
                           onRemoveChange={setEditRemoveCover}
+                          url={editCoverUrl}
+                          onUrlChange={setEditCoverUrl}
                         />
 
 <ReadingDates bookId={book.id} editable />
 <ClubBookLink bookId={book.id} />
+<OwnershipField bookId={book.id} />
 
 <div>
   <label className="mb-1 block text-sm font-medium">

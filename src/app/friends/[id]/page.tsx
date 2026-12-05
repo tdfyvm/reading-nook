@@ -21,7 +21,7 @@ type FriendBook = {
   readings: Reading[];
 };
 
-const FILTERS = ["All books", "Reading", "Rereading", "Read", "Want to read"];
+const FILTERS = ["All books", "Reading", "Rereading", "Read", "Want to read", "Stopped reading"];
 
 function formatDate(value: string) {
   const [year, month, day] = value.split("-").map(Number);
