@@ -1031,8 +1031,15 @@ setBooks((current) =>
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
       Friends
-      </Link>
+    </Link>
     
+     <Link
+      href="/films"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Films 🎬
+    </Link>
+
     <Link
       href="/authors"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
