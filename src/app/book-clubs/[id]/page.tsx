@@ -52,6 +52,9 @@ function BookClubDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [showLink, setShowLink] = useState(false);
+  const [editingClub, setEditingClub] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -187,6 +190,36 @@ setCurrentBook(bookData as ClubBook | null);
     }
   }
 
+  async function saveClub() {
+    if (!club) return;
+
+    const name = editName.trim();
+
+    if (!name) {
+      setMessage("Please enter a club name.");
+      return;
+    }
+
+    const { error } = await supabase.rpc("update_book_club", {
+      p_club_id: id,
+      p_name: name,
+      p_description: editDescription.trim() || null,
+    });
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    setClub({
+      ...club,
+      name,
+      description: editDescription.trim() || null,
+    });
+    setEditingClub(false);
+    setMessage("Club details updated.");
+  }
+
   async function inviteFriend(friend: Friend) {
     setMessage("");
 
@@ -283,9 +316,69 @@ setCurrentBook(bookData as ClubBook | null);
           <p className="text-sm uppercase tracking-[0.2em] text-[#8C7D6A]">
             {isOwner ? "Your book club" : "Book club"}
           </p>
-          <h1 className="mt-2 font-serif text-4xl">{club.name}</h1>
-          {club.description && (
-            <p className="mt-3 text-[#75634D]">{club.description}</p>
+                    {editingClub ? (
+            <div className="mt-3 space-y-3 rounded-2xl border border-[#E4D9C8] bg-white/80 p-5">
+              <label className="block text-sm font-medium">
+                Club name
+                <input
+                  value={editName}
+                  onChange={(event) => setEditName(event.target.value)}
+                  maxLength={80}
+                  className="mt-1 w-full rounded-xl border border-[#DCCFBD] bg-white px-4 py-3 font-normal"
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Welcome message / description
+                <textarea
+                  value={editDescription}
+                  onChange={(event) => setEditDescription(event.target.value)}
+                  maxLength={500}
+                  rows={4}
+                  className="mt-1 w-full rounded-xl border border-[#DCCFBD] bg-white px-4 py-3 font-normal"
+                />
+                <span className="text-xs font-normal text-[#8C7D6A]">
+                  {editDescription.length}/500
+                </span>
+              </label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => void saveClub()}
+                  className="rounded-full bg-[#65795A] px-5 py-2 text-sm text-white hover:bg-[#536849]"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingClub(false)}
+                  className="rounded-full border border-[#D8CCBA] px-5 py-2 text-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="mt-2 font-serif text-4xl">{club.name}</h1>
+              {club.description && (
+                <p className="mt-3 whitespace-pre-wrap text-[#75634D]">
+                  {club.description}
+                </p>
+              )}
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditName(club.name);
+                    setEditDescription(club.description ?? "");
+                    setEditingClub(true);
+                  }}
+                  className="mt-3 text-sm underline"
+                >
+                  Change name and description
+                </button>
+              )}
+            </>
           )}
         </header>
 

@@ -9,6 +9,7 @@ import { uploadCover } from "@/lib/uploadCover";
 import ReadingDates from "@/components/ReadingDates";
 import ClubBookLink from "@/components/ClubBookLink";
 import OwnershipField from "@/components/OwnershipField";
+import RecommendBook from "@/components/RecommendBook";
 
 type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
@@ -590,6 +591,7 @@ function BookDetailContent() {
                   Edit book
                 </button>
               )}
+              {!isEditing && <RecommendBook bookId={book.id} />}
             </div>
 
             <div className="mt-6 flex flex-wrap gap-2">

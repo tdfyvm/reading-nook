@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import ClubBookSurvey from "@/components/ClubBookSurvey";
 
 type ClubBook = {
   id: string;
@@ -586,7 +587,7 @@ export default function ClubBooks({
 )}
 
 <p className="mt-1 text-xs text-[#8C7D6A]">
-  Finishes {current.finished_on ? formatDate(current.finished_on) : "Not set"}
+  Ends {current.finished_on ? formatDate(current.finished_on) : "Not set"}
 </p>
 
 {isOwner && (
@@ -631,6 +632,8 @@ export default function ClubBooks({
 )}
 
             {actionsFor(current)}
+
+            <ClubBookSurvey clubBookId={current.id} isOwner={isOwner} />
 
             {isOwner && (
               <div className="mt-4 flex gap-4 text-xs">
@@ -780,146 +783,8 @@ export default function ClubBooks({
 
                   {actionsFor(book)}
 
-                  {isOwner && (
-  <div className="mt-4">
-    <button
-      type="button"
-      onClick={() => {
-        if (selectedReviewBookId === book.id) {
-          setSelectedReviewBookId(null);
-          setReviewQuestions([]);
-          return;
-        }
-
-        setSelectedReviewBookId(book.id);
-        setNewReviewQuestion("");
-        setEditingQuestionId(null);
-        setEditingQuestionText("");
-        void loadReviewQuestions(book.id);
-      }}
-      className="text-sm font-medium underline"
-    >
-      {selectedReviewBookId === book.id
-        ? "Close review questions"
-        : "Manage review questions"}
-    </button>
-
-    {selectedReviewBookId === book.id && (
-      <div className="mt-3 rounded-xl border border-[#E4D9C8] bg-white p-4">
-        <h4 className="font-serif text-lg">
-          Review questions for {book.title}
-        </h4>
-
-        {questionsFor(book.id).length === 0 && (
-          <p className="mt-2 text-sm text-[#8C7D6A]">
-            No custom questions yet. Add your first question below.
-          </p>
-        )}
-
-        <ul className="mt-3 space-y-3">
-          {questionsFor(book.id).map((question) => (
-            <li key={question.id} className="rounded-lg bg-[#FAF5ED] p-3">
-              {editingQuestionId === question.id ? (
-                <div className="space-y-2">
-                  <textarea
-                    value={editingQuestionText}
-                    onChange={(event) =>
-                      setEditingQuestionText(event.target.value)
-                    }
-                    rows={2}
-                    className="w-full rounded-lg border border-[#DCCFBD] bg-white p-2 text-sm"
-                  />
-                  <div className="flex gap-3">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void saveReviewQuestion(
-                          book.id,
-                          question.id,
-                          editingQuestionText,
-                          question.position
-                        )
-                      }
-                      disabled={busy || !editingQuestionText.trim()}
-                      className="text-sm underline disabled:opacity-50"
-                    >
-                      Save changes
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingQuestionId(null);
-                        setEditingQuestionText("");
-                      }}
-                      className="text-sm underline"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="flex-1 text-sm">{question.question}</p>
-                  <div className="flex gap-3 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingQuestionId(question.id);
-                        setEditingQuestionText(question.question);
-                      }}
-                      className="underline"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void deleteReviewQuestion(question.id, book.id)
-                      }
-                      disabled={busy}
-                      className="text-red-700 underline disabled:opacity-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-4 space-y-2">
-          <label className="block text-sm font-medium">
-            Add a question
-          </label>
-          <textarea
-            value={newReviewQuestion}
-            onChange={(event) => setNewReviewQuestion(event.target.value)}
-            rows={2}
-            placeholder="Write a question specifically about this book..."
-            className="w-full rounded-lg border border-[#DCCFBD] bg-white p-3 text-sm"
-          />
-          <button
-            type="button"
-            onClick={() =>
-              void saveReviewQuestion(
-                book.id,
-                null,
-                newReviewQuestion,
-                questionsFor(book.id).length
-              )
-            }
-            disabled={busy || !newReviewQuestion.trim()}
-            className="rounded-full bg-[#65795A] px-4 py-2 text-sm text-white disabled:opacity-50"
-          >
-            Add question
-          </button>
-        </div>
-      </div>
-    )}
-  </div>
-)}
-
+                  <ClubBookSurvey clubBookId={book.id} isOwner={isOwner} />
+ 
                   {isOwner && (
                     <button
                       type="button"

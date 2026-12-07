@@ -11,6 +11,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import BookThumb from "@/components/BookThumb";
+import { coverSrc } from "@/lib/series";
 
 type ShelfBook = {
   id: string;
@@ -19,16 +21,30 @@ type ShelfBook = {
   status: string;
   total_pages: number | null;
   created_at: string;
+  cover_id: number | null;
+  custom_cover_url: string | null;
 };
 
 type SortMode = "status" | "title" | "author" | "added";
 
-const READ_COLORS = [
-  "#6B2737", "#1F4E4A", "#2F4A6B", "#5B3A6B", "#3E5C3A",
-  "#8A4B2A", "#7A5C2E", "#2E3F5E", "#7B3B4A", "#34585A",
+const INK = "#5B4332";
+
+// [background, band/motif colour]
+const PASTELS: [string, string][] = [
+  ["#E9A58F", "#FBF0D6"],
+  ["#A9BC8E", "#FBF0D6"],
+  ["#EBB4B0", "#FBF0D6"],
+  ["#E8BC63", "#FBF0D6"],
+  ["#F2E3C2", "#C9A56A"],
+  ["#9DB38B", "#FBF0D6"],
+  ["#E8A87C", "#FBF0D6"],
 ];
-const GREYS = ["#CFCDC8", "#BDBBB6", "#ADABA6", "#9C9A95", "#D8D6D1"];
-const GAP = 3;
+const LINENS: [string, string][] = [
+  ["#E6E2DA", "#A39E94"],
+  ["#DAD6CD", "#9B968C"],
+  ["#CFCBC2", "#F4F1EA"],
+];
+const GAP = 4;
 
 function hash(text: string) {
   let value = 0;
@@ -40,7 +56,7 @@ function hash(text: string) {
 
 function spineWidth(book: ShelfBook) {
   const pages = book.total_pages ?? 280;
-  return Math.round(Math.min(54, Math.max(26, 18 + pages / 14)));
+  return Math.round(Math.min(54, Math.max(28, 20 + pages / 14)));
 }
 
 function spineHeight(book: ShelfBook) {
@@ -51,99 +67,150 @@ function spineLook(book: ShelfBook) {
   const h = hash(book.title);
 
   switch (book.status) {
-    case "Read":
-      return {
-        bg: READ_COLORS[h % READ_COLORS.length],
-        text: "#F6E7C1",
-        accent: "#D8B567",
-        ribbon: false,
-        lean: false,
-      };
+    case "Read": {
+      const [bg, accent] = PASTELS[h % PASTELS.length];
+      return { bg, accent, ribbon: false, lean: false };
+    }
     case "Reading":
     case "Rereading":
-      return { bg: "#C99A3C", text: "#2E1F08", accent: "#F3DB9C", ribbon: true, lean: true };
+      return { bg: "#E8BC63", accent: "#FBF0D6", ribbon: true, lean: true };
     case "Stopped reading":
-      return { bg: "#55504B", text: "#D9D4CC", accent: "#8E8880", ribbon: false, lean: false };
-    default:
-      return {
-        bg: GREYS[h % GREYS.length],
-        text: "#3F3E3B",
-        accent: "#7C7A75",
-        ribbon: false,
-        lean: false,
-      };
+      return { bg: "#B8AFA6", accent: "#E5DFD6", ribbon: false, lean: false };
+    default: {
+      const [bg, accent] = LINENS[h % LINENS.length];
+      return { bg, accent, ribbon: false, lean: false };
+    }
   }
 }
 
-function Spine({ book }: { book: ShelfBook }) {
+function Motif({ kind, color, size }: { kind: number; color: string; size: number }) {
+  const common = {
+    fill: "none",
+    stroke: color,
+    strokeWidth: 1.5,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
+  return (
+    <svg width={size} height={size * 1.4} viewBox="0 0 20 28" aria-hidden="true">
+      {kind === 0 && (
+        <g {...common}>
+          <path d="M10 26 V3" />
+          <path d="M10 21 Q4 19 3 13 Q9 14 10 21" />
+          <path d="M10 15 Q16 13 17 7 Q11 8 10 15" />
+          <path d="M10 9 Q6 8 5 4 Q9 4 10 9" />
+        </g>
+      )}
+      {kind === 1 && (
+        <g {...common}>
+          <circle cx="10" cy="8" r="2" />
+          <circle cx="10" cy="3.5" r="2" />
+          <circle cx="10" cy="12.5" r="2" />
+          <circle cx="5.5" cy="8" r="2" />
+          <circle cx="14.5" cy="8" r="2" />
+          <path d="M10 15 V26" />
+          <path d="M10 21 Q15 20 16 16" />
+        </g>
+      )}
+      {kind === 2 && (
+        <g {...common}>
+          <path d="M10 22 C2 16 4 7 10 12 C16 7 18 16 10 22 Z" />
+        </g>
+      )}
+      {kind === 3 && (
+        <g {...common}>
+          <path d="M4 6 H16" />
+          <path d="M6 12 H14" />
+          <path d="M4 18 H16" />
+          <path d="M6 24 H14" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function Spine({ book, lit = false }: { book: ShelfBook; lit?: boolean }) {
   const look = spineLook(book);
   const width = spineWidth(book);
   const height = spineHeight(book);
-  const style = hash(book.id) % 4;
-  const line = { backgroundColor: look.accent } as const;
+  const motif = hash(book.id) % 4;
+  const doubleBand = hash(book.id + "b") % 2 === 0;
+  const band = { backgroundColor: look.accent } as const;
+  const isTbr = book.status === "Want to read";
+  const glowing = lit && isTbr;
+  const faded = lit && !isTbr;
 
   return (
-    <Link
-      href={`/books/${book.id}`}
-      title={`${book.title} — ${book.author}`}
-      aria-label={`Open ${book.title}`}
-      className={`relative shrink-0 overflow-hidden rounded-[3px] transition-transform duration-200 hover:-translate-y-2 ${
-        look.lean ? "-rotate-6 origin-bottom" : ""
-      }`}
-      style={{
-        width,
-        height,
-        backgroundColor: look.bg,
-        backgroundImage:
-          "linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 16%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.38) 100%), repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0 2px, rgba(255,255,255,0.03) 2px 4px)",
-        color: look.text,
-        boxShadow: "2px 0 4px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15)",
-      }}
+    <div
+      className="group relative shrink-0 hover:z-30 focus-within:z-30"
+      style={{ width, height }}
     >
-      {/* top and bottom bands */}
-      <span aria-hidden="true" className="absolute inset-x-0 top-2 h-[3px]" style={line} />
-      {style !== 2 && (
-        <span aria-hidden="true" className="absolute inset-x-0 top-[15px] h-px" style={line} />
-      )}
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-2 h-[3px]" style={line} />
-      {style !== 2 && (
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-[15px] h-px" style={line} />
-      )}
+      <Link
+        href={`/books/${book.id}`}
+        aria-label={`Open ${book.title}`}
+        className={`absolute inset-0 overflow-hidden transition-transform duration-200 group-hover:-translate-y-2 ${
+          look.lean ? "-rotate-6 origin-bottom" : ""
+        } ${glowing ? "-translate-y-1" : ""}`}
+        style={{
+          backgroundColor: look.bg,
+          border: `2px solid ${INK}`,
+          borderRadius: "4px 4px 2px 2px",
+          color: INK,
+          boxShadow: glowing
+            ? "0 0 0 3px #FFE9A8, 0 0 18px 6px rgba(255,208,90,0.95), 2px 3px 0 rgba(0,0,0,0.3)"
+            : "inset 3px 0 0 rgba(255,255,255,0.3), inset -3px 0 0 rgba(0,0,0,0.08), 2px 3px 0 rgba(0,0,0,0.3)",
+          opacity: faded ? 0.35 : 1,
+          filter: faded ? "grayscale(0.7)" : undefined,
+        }}
+      >
+        <span aria-hidden="true" className="absolute inset-x-0 top-2 h-[2px]" style={band} />
+        {doubleBand && (
+          <span aria-hidden="true" className="absolute inset-x-0 top-[13px] h-px" style={band} />
+        )}
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-2 h-[2px]" style={band} />
+        {doubleBand && (
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-[13px] h-px" style={band} />
+        )}
 
-      {look.ribbon && (
-        <span
-          aria-hidden="true"
-          className="absolute left-1/2 top-0 h-6 w-2 -translate-x-1/2 bg-[#8E2B1F]"
-          style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
+        {look.ribbon && (
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-0 h-6 w-2 -translate-x-1/2 bg-[#C65A4A]"
+            style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }}
+          />
+        )}
+
+        <div className="absolute inset-x-0 bottom-6 top-6 flex flex-col items-center gap-1 pt-1 ">
+          <Motif kind={motif} color={look.accent} size={Math.min(18, width - 14)} />
+          <span
+            className="min-h-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-serif text-[11px] font-semibold"
+            style={{ writingMode: "vertical-rl", maxHeight: height - 92 }}
+          >
+            {book.title}
+          </span>
+        </div>
+      </Link>
+
+      <div
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-3 w-40 -translate-x-1/2 rounded-xl border-2 bg-[#FFFDF8] p-2 text-center opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+        style={{ borderColor: INK }}
+      >
+        <BookThumb
+          title={book.title}
+          src={coverSrc(book)}
+          className="mx-auto h-48 w-32 rounded"
         />
-      )}
-
-      <div className="absolute inset-x-0 bottom-9 top-9 flex items-center justify-center">
-        <span
-          className={`overflow-hidden text-ellipsis whitespace-nowrap font-serif text-xs font-semibold tracking-wide ${
-            style === 1 ? "border px-[3px] py-1" : ""
-          }`}
-          style={{
-            writingMode: "vertical-rl",
-            maxHeight: height - 72,
-            borderColor: look.accent,
-            backgroundColor: style === 1 ? "rgba(0,0,0,0.18)" : undefined,
-          }}
-        >
+        <p className="mt-2 font-serif text-sm font-semibold leading-snug text-[#453B32]">
           {book.title}
-        </span>
+        </p>
+        <p className="text-xs text-[#786956]">{book.author}</p>
+        <p className="mt-1 text-[10px] uppercase tracking-wider text-[#9B866A]">
+          {book.status}
+        </p>
       </div>
-
-      {style === 3 && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-5 text-center text-[8px] leading-none"
-          style={{ color: look.accent }}
-        >
-          ◆
-        </span>
-      )}
-    </Link>
+    </div>
   );
 }
 
@@ -164,6 +231,9 @@ function BookcaseContent() {
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState("");
   const [sort, setSort] = useState<SortMode>("status");
+  const [lit, setLit] = useState(false);
+  const [linkedId, setLinkedId] = useState<string | null>(null);
+  const [challenges, setChallenges] = useState<{ id: string; title: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [width, setWidth] = useState(900);
@@ -189,15 +259,17 @@ function BookcaseContent() {
 
       const { data, error: booksError } = await supabase
         .from("books")
-        .select("id, title, author, status, total_pages, created_at")
+        .select("id, title, author, status, total_pages, created_at, cover_id, custom_cover_url")
         .eq("owner_id", user.id)
         .eq("ownership", "owned");
 
       const { data: settings } = await supabase
         .from("library_settings")
-        .select("owned_goal")
+        .select("owned_goal, tbr_challenge_id")
         .eq("user_id", user.id)
         .maybeSingle();
+
+        const { data: myChallenges } = await supabase.rpc("get_my_challenge");
 
       if (cancelled) return;
 
@@ -208,6 +280,13 @@ function BookcaseContent() {
       }
 
       setGoal((settings?.owned_goal as number | null) ?? null);
+      setLinkedId((settings?.tbr_challenge_id as string | null) ?? null);
+      setChallenges(
+        ((myChallenges ?? []) as { id: string; title: string }[]).map((item) => ({
+          id: item.id,
+          title: item.title,
+        }))
+      );
       setLoading(false);
     }
 
@@ -278,6 +357,24 @@ function BookcaseContent() {
     return out;
   }, [sorted, width]);
 
+  async function linkChallenge(value: string) {
+    if (!userId) return;
+
+    const next = value || null;
+
+    const { error: saveError } = await supabase
+      .from("library_settings")
+      .upsert({ user_id: userId, tbr_challenge_id: next }, { onConflict: "user_id" });
+
+    if (saveError) {
+      setError(saveError.message);
+      return;
+    }
+
+    setError("");
+    setLinkedId(next);
+  }
+
   async function saveGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId) return;
@@ -307,6 +404,7 @@ function BookcaseContent() {
   const owned = books.length;
   const percent = goal && goal > 0 ? Math.min(100, Math.round((owned / goal) * 100)) : 0;
   const unread = books.filter((book) => book.status === "Want to read").length;
+  const linkedTitle = challenges.find((item) => item.id === linkedId)?.title;
 
   return (
     <main className="min-h-screen bg-[#F8F5EE] px-4 py-10 text-[#453B32] sm:px-8">
@@ -335,6 +433,45 @@ function BookcaseContent() {
           <p>Opening your bookcase...</p>
         ) : (
           <>
+                      {lit && (
+              <section className="mb-6 rounded-2xl border border-[#E8D9A8] bg-[#FFF8E0] p-6">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#9B866A]">
+                  My physical TBR
+                </p>
+                <p className="mt-1 font-serif text-3xl">
+                  {unread} {unread === 1 ? "book" : "books"} to read
+                </p>
+                <p className="mt-1 text-sm text-[#786956]">
+                  The glowing books on your shelves.
+                </p>
+
+                <label className="mt-4 block text-sm">
+                  Link this to a challenge
+                  <select
+                    value={linkedId ?? ""}
+                    onChange={(event) => void linkChallenge(event.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#DCCFBD] bg-white px-3 py-2 text-sm sm:max-w-sm"
+                  >
+                    <option value="">Not linked</option>
+                    {challenges.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {linkedId && (
+                  <p className="mt-2 text-sm">
+                    This card now also shows inside{" "}
+                    <Link href={`/challenges/${linkedId}`} className="underline">
+                      {linkedTitle ?? "your challenge"}
+                    </Link>
+                    .
+                  </p>
+                )}
+              </section>
+            )}
             <section className="mb-6 rounded-2xl border border-[#E5D8C5] bg-white/80 p-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -411,22 +548,35 @@ function BookcaseContent() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <ul className="flex flex-wrap gap-4 text-xs text-[#786956]">
                 <li className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-sm bg-[#2F4A6B]" />
+                  <span className="inline-block h-3 w-3 rounded-sm bg-[#E9A58F]" />
                   Read
                 </li>
                 <li className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-sm bg-[#C99A3C]" />
+                  <span className="inline-block h-3 w-3 rounded-sm bg-[#E8BC63]" />
                   Reading now (leaning, with a ribbon)
                 </li>
                 <li className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-sm bg-[#B3B3AE]" />
+                  <span className="inline-block h-3 w-3 rounded-sm bg-[#DAD6CD]" />
                   Want to read
                 </li>
                 <li className="flex items-center gap-1">
-                  <span className="inline-block h-3 w-3 rounded-sm bg-[#55504B]" />
+                  <span className="inline-block h-3 w-3 rounded-sm bg-[#B8AFA6]" />
                   Stopped reading
                 </li>
               </ul>
+
+                            <button
+                type="button"
+                onClick={() => setLit((current) => !current)}
+                aria-pressed={lit}
+                className={`rounded-full border px-4 py-2 text-sm transition ${
+                  lit
+                    ? "border-[#C99A3C] bg-[#FFE9A8] text-[#5B4332]"
+                    : "border-[#D8CCBA] bg-white/60 hover:bg-[#EEE6D9]"
+                }`}
+              >
+                {lit ? "✨ TBR lit up (click to reset)" : "Light up my TBR"}
+              </button>
 
               <label className="text-sm">
                 Sort by{" "}
@@ -493,7 +643,7 @@ function BookcaseContent() {
                         style={{ minHeight: 200, gap: GAP }}
                       >
                         {row.map((book) => (
-                          <Spine key={book.id} book={book} />
+                          <Spine key={book.id} book={book} lit={lit} />
                         ))}
                       </div>
 

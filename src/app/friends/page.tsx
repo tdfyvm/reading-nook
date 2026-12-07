@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import Messages from "@/components/Messages";
 
 type Friendship = {
   id: string;
@@ -484,6 +485,8 @@ export default function FriendsPage() {
                     </ul>
                   )}
                 </section>
+
+                <Messages />
 
                 {sent.length > 0 && (
                   <section>

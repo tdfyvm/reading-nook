@@ -8,6 +8,7 @@ import GoodreadsImport from "@/components/GoodreadsImport";
 import GoodreadsCovers from "@/components/GoodreadsCovers";
 import GoodreadsStopped from "@/components/GoodreadsStopped";
 import FindGenres from "@/components/FindGenres";
+import Messages from "@/components/Messages";
 
 type Person = { id: string; username: string };
 type ClubSummary = { id: string; name: string; created_by: string};
@@ -338,6 +339,8 @@ export default function ProfilePage() {
                 </ul>
               )}
             </section>
+
+              <Messages />
               <GoodreadsImport />
               <GoodreadsCovers />
               <GoodreadsStopped />

@@ -15,6 +15,10 @@ import PollNotifications from "@/components/PollNotifications";
 import { FormatsRead } from "@/components/Formats";
 import ClubBookLink from "@/components/ClubBookLink";
 import OwnershipField from "@/components/OwnershipField";
+import SeriesCelebration from "@/components/SeriesCelebration";
+import SeriesBoosts from "@/components/SeriesBoosts";
+import CurrentClubReads from "@/components/CurrentClubReads";
+import MessageAlerts from "@/components/MessageAlerts";
 
 type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
@@ -1029,6 +1033,20 @@ setBooks((current) =>
       Friends
       </Link>
     
+    <Link
+      href="/authors"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Authors
+    </Link>
+
+    <Link
+      href="/series"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Series
+    </Link>
+
         <Link
       href="/dream-library"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
@@ -1082,6 +1100,12 @@ setBooks((current) =>
     </button>
   </div>
 </header>
+
+<MessageAlerts />
+<CurrentClubReads />
+<SeriesCelebration />
+<SeriesBoosts />
+
 
             <PollNotifications />
           <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-6">
