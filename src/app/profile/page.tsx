@@ -9,6 +9,7 @@ import GoodreadsCovers from "@/components/GoodreadsCovers";
 import GoodreadsStopped from "@/components/GoodreadsStopped";
 import FindGenres from "@/components/FindGenres";
 import Messages from "@/components/Messages";
+import PushToggle from "@/components/PushToggle";
 
 type Person = { id: string; username: string };
 type ClubSummary = { id: string; name: string; created_by: string};
@@ -340,6 +341,7 @@ export default function ProfilePage() {
               )}
             </section>
 
+              <PushToggle />
               <Messages />
               <GoodreadsImport />
               <GoodreadsCovers />
