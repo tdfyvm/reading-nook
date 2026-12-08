@@ -12,7 +12,7 @@ type TmdbMovie = {
 export async function GET(request: Request) {
   const key = process.env.TMDB_API_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!key || !supabaseUrl || !anon) {
     return Response.json({ error: "The film search isn't set up yet." }, { status: 500 });

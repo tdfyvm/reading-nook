@@ -1023,49 +1023,62 @@ setBooks((current) =>
   href="/stats"
   className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
 >
-  Reading Stats
+  Reading Stats ✨
 </Link>
 
             <Link
       href="/friends"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Friends
+      Friends 🫱🏻‍🫲🏼
     </Link>
     
+    <Link
+      href="/lists"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Lists 🧾
+    </Link>
+    <Link
+      href="/library"
+      className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
+    >
+      Library 🏫
+    </Link>
+
      <Link
       href="/films"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Films 🎬
+      Films 🍿
     </Link>
 
     <Link
       href="/authors"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Authors
+      Authors ✍🏼
     </Link>
 
     <Link
       href="/series"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Series
+      Series 📚
     </Link>
 
         <Link
       href="/dream-library"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Dream library
+      Dream library 💭
     </Link>
     
     <Link
       href="/challenges"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Challenges
+      Challenges 🎉
     </Link>
 
     
@@ -1073,28 +1086,28 @@ setBooks((current) =>
       href="/calendar"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      Reading calendar
+      Reading calendar 🗓️
     </Link>
     
     <Link
        href="/book-clubs"
        className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
      >
-      Book clubs
+      Book clubs 👥
     </Link>
 
     <Link
       href="/surveys"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
       >
-        My Book Surveys
+        My Book Surveys 📋
       </Link>
     
         <Link
       href="/profile"
       className="rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"
     >
-      My profile
+      My profile 🪪
     </Link>
 
     <button
