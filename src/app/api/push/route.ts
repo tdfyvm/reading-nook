@@ -1,8 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { timingSafeEqual } from "crypto";
-import webpush from "web-push";
-
-export const runtime = "nodejs";
+import * as webpush from "web-push";
 
 type Hook = {
   type?: string;
