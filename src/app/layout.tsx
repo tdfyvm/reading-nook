@@ -15,10 +15,15 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "The Reading Nook",
   description: "A little home for your books",
+  applicationName: "The Reading Nook",
   appleWebApp: {
     capable: true,
     title: "Reading Nook",
     statusBarStyle: "default",
+  },
+  icons: {
+    icon: "/iconsicon-192.png",
+    apple: "/iconsicon-192.png",
   },
 };
 
