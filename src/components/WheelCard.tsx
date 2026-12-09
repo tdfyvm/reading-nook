@@ -11,7 +11,7 @@ function parse(text: string) {
     .split("\n")
     .map((line) => line.trim().slice(0, 80))
     .filter(Boolean)
-    .slice(0, 40);
+    .slice(0, 100);
 }
 
 export default function WheelCard({
@@ -182,7 +182,7 @@ export default function WheelCard({
           )}
 
           <label className="block text-sm font-medium">
-            Things on the wheel (one per line, up to 40)
+            Things on the wheel (one per line, up to 100)
             <textarea
               value={text}
               onChange={(event) => setText(event.target.value)}

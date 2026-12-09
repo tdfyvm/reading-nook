@@ -239,6 +239,8 @@ function BookcaseContent() {
   const [width, setWidth] = useState(900);
   const shelfRef = useRef<HTMLDivElement>(null);
   const [challengeError, setChallengeError] = useState("");
+    const [wheelId, setWheelId] = useState<string | null>(null);
+  const [wheels, setWheels] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -266,7 +268,7 @@ function BookcaseContent() {
 
       const { data: settings } = await supabase
         .from("library_settings")
-        .select("owned_goal, tbr_challenge_id")
+        .select("owned_goal, tbr_challenge_id, tbr_wheel_id")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -281,6 +283,7 @@ function BookcaseContent() {
 
       setGoal((settings?.owned_goal as number | null) ?? null);
       setLinkedId((settings?.tbr_challenge_id as string | null) ?? null);
+      setWheelId((settings?.tbr_wheel_id as string | null) ?? null);
       setLoading(false);
     }
 
@@ -318,6 +321,61 @@ function BookcaseContent() {
       cancelled = true;
     };
   }, []);
+
+    const tbrTitles = useMemo(
+    () =>
+      books
+        .filter((book) => book.status === "Want to read")
+        .map((book) => book.title.replace(/\s*\([^)]*\)\s*$/, "").trim().slice(0, 80))
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }))
+        .slice(0, 100),
+    [books]
+  );
+  const tbrKey = tbrTitles.join("|");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadWheels() {
+      const { data } = await supabase
+        .from("challenge_wheels")
+        .select("id, name")
+        .order("name", { ascending: true });
+
+      if (!cancelled) setWheels((data ?? []) as { id: string; name: string }[]);
+    }
+
+    void loadWheels();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loading || !wheelId) return;
+
+    const id = wheelId;
+    let cancelled = false;
+
+    async function sync() {
+      const { error: syncError } = await supabase
+        .from("challenge_wheels")
+        .update({ items: tbrTitles, challenge_id: linkedId })
+        .eq("id", id);
+
+      if (!cancelled && syncError) setError("Couldn't update the TBR wheel: " + syncError.message);
+    }
+
+    void sync();
+
+    return () => {
+      cancelled = true;
+    };
+    // tbrKey changes whenever the TBR changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, wheelId, linkedId, tbrKey]);
 
   useEffect(() => {
     const element = shelfRef.current;
@@ -395,6 +453,40 @@ function BookcaseContent() {
 
     setError("");
     setLinkedId(next);
+  }
+
+    async function linkWheel(value: string) {
+    if (!userId) return;
+
+    let next: string | null = value || null;
+
+    if (value === "new") {
+      const { data, error: createError } = await supabase
+        .from("challenge_wheels")
+        .insert({ name: "My physical TBR", items: tbrTitles, challenge_id: linkedId })
+        .select("id, name")
+        .single();
+
+      if (createError || !data) {
+        setError(createError?.message ?? "Couldn't create the wheel.");
+        return;
+      }
+
+      next = data.id as string;
+      setWheels((current) => [...current, { id: data.id as string, name: data.name as string }]);
+    }
+
+    const { error: saveError } = await supabase
+      .from("library_settings")
+      .upsert({ user_id: userId, tbr_wheel_id: next }, { onConflict: "user_id" });
+
+    if (saveError) {
+      setError(saveError.message);
+      return;
+    }
+
+    setError("");
+    setWheelId(next);
   }
 
   async function saveGoal(event: FormEvent<HTMLFormElement>) {
@@ -503,6 +595,36 @@ function BookcaseContent() {
                       {linkedTitle ?? "your challenge"}
                     </Link>
                     .
+                  </p>
+                )}
+                                <label className="mt-4 block text-sm">
+                  Link this to a wheel
+                  <select
+                    value={wheelId ?? ""}
+                    onChange={(event) => void linkWheel(event.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#DCCFBD] bg-white px-3 py-2 text-sm sm:max-w-sm"
+                  >
+                    <option value="">Not linked</option>
+                    <option value="new">+ Create a wheel from my TBR</option>
+                    {wheels.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {wheelId && (
+                  <p className="mt-2 text-sm">
+                    {tbrTitles.length} {tbrTitles.length === 1 ? "book is" : "books are"} on the{" "}
+                    <Link href={`/challenges/ideas/wheel/${wheelId}`} className="underline">
+                      wheel
+                    </Link>
+                    , kept up to date automatically.
+                    {linkedId
+                      ? " It also shows on the linked challenge's page."
+                      : " Link a challenge above to show it on that challenge's page."}
+                    {unread > 100 && " Only the first 100 titles fit on a wheel."}
                   </p>
                 )}
               </section>
