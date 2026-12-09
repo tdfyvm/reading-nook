@@ -272,6 +272,13 @@ const { data, error: acceptError } = await supabase.rpc(
           </p>
         </header>
 
+                  <Link
+            href="/challenges/ideas"
+            className="mt-4 inline-block rounded-full border border-[#D8CCBA] px-5 py-2 text-sm hover:bg-[#EEE6D9]"
+          >
+            Challenge ideas ✨
+          </Link>
+
         {error && (
           <p role="alert" className="mb-4 text-sm text-red-700">
             {error}

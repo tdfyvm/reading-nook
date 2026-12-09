@@ -19,6 +19,7 @@ import SeriesCelebration from "@/components/SeriesCelebration";
 import SeriesBoosts from "@/components/SeriesBoosts";
 import CurrentClubReads from "@/components/CurrentClubReads";
 import MessageAlerts from "@/components/MessageAlerts";
+import { finishReadingToday, startReadingToday } from "@/lib/readingDates";
 
 type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
@@ -804,6 +805,7 @@ async function saveBookEdits(
   event.preventDefault();
 
   if (!editingBookId || !userId) return;
+    const previousStatus = books.find((item) => item.id === editingBookId)?.status;
 
   const title = editTitle.trim();
   const author = editAuthor.trim() || "Unknown author";
@@ -883,8 +885,15 @@ async function saveBookEdits(
     setMessage(`Couldn't update your book: ${error.message}`);
     return;
   }
+    if (previousStatus !== "Reading" && editStatus === "Reading") {
+    const problem = await startReadingToday(editingBookId);
+    if (problem) console.error("Couldn't set the start date:", problem);
+  }
+    if (newStatus === "Reading") {
+    const problem = await startReadingToday(data.id);
+    if (problem) console.error("Couldn't set the start date:", problem);
+  }
 
-  
 setBooks((current) =>
   current.map((book) =>
     book.id === data.id
@@ -935,6 +944,28 @@ setBooks((current) =>
 
     setBooks((current) => current.filter((item) => item.id !== book.id));
     setMessage(`"${book.title}" was removed.`);
+  }
+
+    async function finishReading(book: Book) {
+    if (!userId) return;
+
+    if (!window.confirm(`Mark "${book.title}" as finished today?`)) return;
+
+    const problem = await finishReadingToday(book.id, book.total_pages);
+
+    if (problem) {
+      setMessage(`Couldn't finish the book: ${problem}`);
+      return;
+    }
+
+    setBooks((current) =>
+      current.map((item) =>
+        item.id === book.id
+          ? { ...item, status: "Read", current_page: book.total_pages ?? item.current_page }
+          : item
+      )
+    );
+    setMessage(`"${book.title}" is finished. Congratulations!`);
   }
 
   async function signOut() {
@@ -1655,7 +1686,7 @@ setBooks((current) =>
   })}
 </div>
 
-{editingBookId !== book.id && <ReadingDates bookId={book.id} />}
+{editingBookId !== book.id && <ReadingDates key={'${book.id}-${book.status}'} bookId={book.id} />}
 
                     
                     {editingBookId === book.id && (
@@ -1838,6 +1869,15 @@ setBooks((current) =>
                       </form>
                     )}
 
+                                        {book.status === "Reading" && (
+                      <button
+                        type="button"
+                        onClick={() => void finishReading(book)}
+                        className="mr-2 mt-4 rounded-xl bg-[#65795A] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#536849]"
+                      >
+                        ✓ Finished reading
+                      </button>
+                    )}
 
                     <button
                     type="button"

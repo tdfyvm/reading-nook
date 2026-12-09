@@ -238,6 +238,7 @@ function BookcaseContent() {
   const [error, setError] = useState("");
   const [width, setWidth] = useState(900);
   const shelfRef = useRef<HTMLDivElement>(null);
+  const [challengeError, setChallengeError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -269,7 +270,6 @@ function BookcaseContent() {
         .eq("user_id", user.id)
         .maybeSingle();
 
-        const { data: myChallenges } = await supabase.rpc("get_my_challenge");
 
       if (cancelled) return;
 
@@ -281,12 +281,6 @@ function BookcaseContent() {
 
       setGoal((settings?.owned_goal as number | null) ?? null);
       setLinkedId((settings?.tbr_challenge_id as string | null) ?? null);
-      setChallenges(
-        ((myChallenges ?? []) as { id: string; title: string }[]).map((item) => ({
-          id: item.id,
-          title: item.title,
-        }))
-      );
       setLoading(false);
     }
 
@@ -296,6 +290,34 @@ function BookcaseContent() {
       cancelled = true;
     };
   }, [router]);
+
+    useEffect(() => {
+    let cancelled = false;
+
+    async function loadChallenges() {
+      const { data, error: rpcError } = await supabase.rpc("get_my_challenges");
+      if (cancelled) return;
+
+      if (rpcError) {
+        setChallengeError(rpcError.message);
+        return;
+      }
+
+      setChallengeError("");
+      setChallenges(
+        ((data ?? []) as { id: string; title: string }[]).map((item) => ({
+          id: item.id,
+          title: item.title,
+        }))
+      );
+    }
+
+    void loadChallenges();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const element = shelfRef.current;
@@ -459,6 +481,19 @@ function BookcaseContent() {
                       </option>
                     ))}
                   </select>
+                                  {challengeError && (
+                  <span role="alert" className="mt-1 block text-xs text-red-700">
+                    Couldn&apos;t load your challenges: {challengeError}
+                  </span>
+                )}
+                {!challengeError && challenges.length === 0 && (
+                  <span className="mt-1 block text-xs text-[#8C7D6A]">
+                    You&apos;re not in any challenges yet.{" "}
+                    <Link href="/challenges" className="underline">
+                      Create one
+                    </Link>
+                  </span>
+                )}
                 </label>
 
                 {linkedId && (

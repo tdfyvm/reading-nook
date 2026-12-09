@@ -9,6 +9,7 @@ import ChallengeBooks from "@/components/ChallengeBooks";
 import Confetti from "@/components/Confetti";
 import { formatDate, phase, unit } from "@/lib/challenges";
 import LinkedTbrCard from "@/components/LinkedTbrCard";
+import LinkedIdeas from "@/components/LinkedIdeas";
 
 type Participant = {
   user_id: string;
@@ -659,6 +660,7 @@ function ChallengeContent() {
 </section>
 
         <LinkedTbrCard challengeId={challengeId} />
+        <LinkedIdeas challengeId={challengeId} />
         <ChallengeBooks challengeId={challengeId} refreshKey={booksKey} />
 
         {detail.participants.length > 1 && (

@@ -12,6 +12,7 @@ import OwnershipField from "@/components/OwnershipField";
 import RecommendBook from "@/components/RecommendBook";
 import BookFilms from "@/components/BookFilms";
 import BookSessions from "@/components/BookSessions";
+import { startReadingToday } from "@/lib/readingDates";
 
 type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
@@ -278,6 +279,10 @@ function BookDetailContent() {
         return;
       }
 
+            if (book.status !== "Reading" && editStatus === "Reading") {
+        await startReadingToday(book.id);
+      }
+
       const updatedBook = data as Book;
       setBook(updatedBook);
       fillEditFields(updatedBook);
@@ -288,6 +293,40 @@ function BookDetailContent() {
     } finally {
       setSaving(false);
     }
+  }
+
+    async function deleteBook() {
+    if (!book) return;
+
+    if (
+      !window.confirm(
+        `Remove "${book.title}" from your library? Its reading dates, list entries and film tickets are deleted too. Reading sessions are kept without a book. This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      window.alert("Please sign in again.");
+      return;
+    }
+
+    const { error: deleteError } = await supabase
+      .from("books")
+      .delete()
+      .eq("id", book.id)
+      .eq("owner_id", user.id);
+
+    if (deleteError) {
+      window.alert(`Couldn't remove the book: ${deleteError.message}`);
+      return;
+    }
+
+    router.push("/");
   }
 
   useEffect(() => {
@@ -596,6 +635,17 @@ function BookDetailContent() {
               {!isEditing && <RecommendBook bookId={book.id} />}
               {!isEditing && <BookFilms bookId={book.id} bookTitle={book.title} />}
               {!isEditing && <BookSessions bookId={book.id} />}
+                      {!isEditing && (
+          <section className="mt-8 border-t border-[#E5D8C5] pt-6">
+            <button
+              type="button"
+              onClick={() => void deleteBook()}
+              className="rounded-full border border-red-200 px-5 py-2 text-sm text-red-700 hover:bg-red-50"
+            >
+              Remove this book
+            </button>
+          </section>
+        )}
             </div>
 
             <div className="mt-6 flex flex-wrap gap-2">

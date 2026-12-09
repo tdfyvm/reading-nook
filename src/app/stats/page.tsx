@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { FormatsRead } from "@/components/Formats";
+import { countGenres } from "@/lib/genres";
 
 type Book = {
   id: string;
@@ -193,7 +194,7 @@ useEffect(() => {
         new Date(`${reading.end_date}T12:00:00`).getFullYear() === year
     );
 
-    const monthly = Array.from({ length: 12 }, (_, index) => {
+        const monthly = Array.from({ length: 12 }, (_, index) => {
       const finishedThisMonth = yearly.filter(
         (reading) =>
           new Date(`${reading.end_date}T12:00:00`).getMonth() === index
@@ -203,29 +204,44 @@ useEffect(() => {
         return total + (bookById.get(reading.book_id)?.total_pages ?? 0);
       }, 0);
 
+      const finished = finishedThisMonth
+        .map((reading) => bookById.get(reading.book_id))
+        .filter((book): book is Book => Boolean(book));
+
       return {
         label: new Date(2020, index, 1).toLocaleDateString("en", {
           month: "short",
         }),
         books: finishedThisMonth.length,
         pages,
+        finished,
       };
     });
+
+    const authorsRead = new Set(
+      yearly
+        .map((reading) =>
+          bookById.get(reading.book_id)?.author?.trim().toLowerCase()
+      )
+      .filter(Boolean)
+    ).size;
 
     const yearlyPages = yearly.reduce((total, reading) => {
       return total + (bookById.get(reading.book_id)?.total_pages ?? 0);
     }, 0);
 
-    const genres = new Map<string, number>();
+        const counted: [string, number][] = countGenres(
+      yearly.map((reading) => bookById.get(reading.book_id)?.genre)
+    ).map((item) => [item.label, item.count]);
 
-    for (const reading of yearly) {
-      const genre = bookById.get(reading.book_id)?.genre?.trim();
-      if (genre) genres.set(genre, (genres.get(genre) ?? 0) + 1);
-    }
+    const genreBookCount = yearly.filter((reading) =>
+      bookById.get(reading.book_id)?.genre?.trim()
+    ).length;
 
-    const topGenres = [...genres.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
+    const noGenre = yearly.length - genreBookCount;
+
+    const topGenres: [string, number][] =
+      noGenre > 0 ? [...counted, ["No genre set", noGenre]] : counted;
 
     return {
       booksFinished: yearly.length,
@@ -233,6 +249,8 @@ useEffect(() => {
       pages: yearlyPages,
       monthly,
       topGenres,
+      genreBookCount,
+      authorsRead,
       maxMonthlyBooks: Math.max(1, ...monthly.map((item) => item.books)),
       maxMonthlyPages: Math.max(1, ...monthly.map((item) => item.pages)),
     };
@@ -640,19 +658,10 @@ useEffect(() => {
                 label="Books finished"
                 value={stats.booksFinished}
               />
-              <StatCard
+                            <StatCard
                 icon="⋆☕︎ ˖"
                 label="Total authors read"
-                value={
-                    new Set(
-                     readings
-                        .filter((reading) => reading.end_date)
-                        .filter((reading) => new Date(reading.end_date!).getFullYear() === year)
-                        .map((reading) =>
-                            books.find((book) => book.id === reading.book_id)?.author?.trim().toLowerCase()
-                         )
-                        .filter(Boolean)
-                ).size}
+                value={stats.authorsRead}
               />
               <StatCard
                 icon="🕮"
@@ -735,111 +744,95 @@ useEffect(() => {
               </div>
             </section>
 
-            <section className="mb-8 rounded-2xl border border-[#E4D9C8] bg-white/75 p-6 sm:p-8">
+                        <section className="mb-8 rounded-2xl border border-[#E4D9C8] bg-white/75 p-6 sm:p-8">
               <h2 className="font-serif text-2xl">Month by month</h2>
-              <div className="mt-5 overflow-x-auto">
-                
-<div className="space-y-4">
-  {stats.monthly.map((month) => {
-    const monthNumber = stats.monthly.findIndex(
-      (item) => item.label === month.label
-    );
 
-    const finishedBooks = readings
-      .filter((reading) => {
-        if (!reading.end_date) return false;
+              <div className="mt-5 space-y-4">
+                {stats.monthly.map((month) => (
+                  <div
+                    key={month.label}
+                    className="rounded-xl border border-[#E9E0D2] bg-white/60 p-4"
+                  >
+                    <h3 className="mb-3 font-medium text-[#5B4636]">
+                      {month.label}
+                    </h3>
 
-        const date = new Date(reading.end_date);
+                    <div className="mb-4 flex flex-wrap items-center gap-2">
+                      {month.finished.length > 0 ? (
+                        month.finished.map((book, index) => {
+                          const coverUrl = book.custom_cover_url
+                            ? book.custom_cover_url
+                            : book.cover_id
+                              ? `https://covers.openlibrary.org/b/id/${book.cover_id}-M.jpg`
+                              : null;
 
-        return (
-          date.getFullYear() === year &&
-          date.getMonth() === monthNumber
-        );
-      })
-      .map((reading) =>
-        books.find((book) => book.id === reading.book_id)
-      )
-      .filter((book) => book !== undefined);
-
-    return (
-      <div
-        key={month.label}
-        className="rounded-xl border border-[#E9E0D2] bg-white/60 p-4"
-      >
-        <h3 className="mb-3 font-medium text-[#5B4636]">
-          {month.label}
-        </h3>
-
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {finishedBooks.length > 0 ? (
-            finishedBooks.map((book, index) => {
-              const coverUrl = book.custom_cover_url
-                ? book.custom_cover_url
-                : book.cover_id
-                  ? `https://covers.openlibrary.org/b/id/${book.cover_id}-M.jpg`
-                  : null;
-
-              return (
-                <div
-                  key={`${book.id}-${index}`}
-                  title={`${book.title} by ${book.author}`}
-                  className="h-20 w-14 shrink-0 overflow-hidden rounded-md bg-[#F0E9DF]"
-                >
-                  {coverUrl ? (
-                    <img
-                      src={coverUrl}
-                      alt={`Cover of ${book.title}`}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center p-1 text-center text-xs text-[#8C7D6A]">
-                      {book.title}
+                          return (
+                            <div
+                              key={`${book.id}-${index}`}
+                              title={`${book.title} by ${book.author}`}
+                              className="h-20 w-14 shrink-0 overflow-hidden rounded-md bg-[#F0E9DF]"
+                            >
+                              {coverUrl ? (
+                                <img
+                                  src={coverUrl}
+                                  alt={`Cover of ${book.title}`}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full items-center justify-center p-1 text-center text-xs text-[#8C7D6A]">
+                                  {book.title}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="text-sm text-[#8C7D6A]">
+                          No books finished this month.
+                        </p>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })
-          ) : (
-            <p className="text-sm text-[#8C7D6A]">
-              No books finished this month.
-            </p>
-          )}
-        </div>
 
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#6F5B49]">
-          <p>
-            <span className="font-semibold">{month.books}</span>{" "}
-            {month.books === 1 ? "book" : "books"} finished
-          </p>
-          <p>
-            <span className="font-semibold">
-              {month.pages.toLocaleString()}
-            </span>{" "}
-            pages read
-          </p>
-        </div>
-      </div>
-    );
-  })}
-</div>
-
+                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#6F5B49]">
+                      <p>
+                        <span className="font-semibold">{month.books}</span>{" "}
+                        {month.books === 1 ? "book" : "books"} finished
+                      </p>
+                      <p>
+                        <span className="font-semibold">
+                          {month.pages.toLocaleString()}
+                        </span>{" "}
+                        pages read
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
+
               <p className="mt-4 text-xs leading-5 text-[#8C7D6A]">
                 Page totals use each book&apos;s full page count in the month
                 it was finished. If a reread has its own completed reading
-                record, its pages are counted again. These are estimates,
-                not exact pages tracked.
+                record, its pages are counted again. These are estimates, not
+                exact pages tracked.
               </p>
             </section>
 
-            <FormatsRead key={'${books.length}-${editingBookId ?? "idle"}'} />
+            <FormatsRead key={books.length} />
 
             <section className="rounded-2xl border border-[#E4D9C8] bg-white/75 p-6 sm:p-8">
   <h2 className="font-serif text-2xl text-[#493D32]">
     Genres you return to
   </h2>
-  <p className="mt-2 text-sm text-[#8C7D6A]">
-    Genres of books finished in {year}.
+    <p className="mt-2 text-sm text-[#8C7D6A]">
+    Genres of books finished in {year}. {stats.genreBookCount} of{" "}
+    {stats.booksFinished} finished books have a genre, and a book with two
+    genres counts for both.{" "}
+    {stats.genreBookCount < stats.booksFinished && (
+      <Link href="/profile" className="underline">
+        Find the missing genres
+      </Link>
+    )}
   </p>
 
   {stats.topGenres.length === 0 ? (
@@ -850,6 +843,7 @@ useEffect(() => {
     (() => {
       const genres = stats.topGenres;
       const total = genres.reduce((sum, [, count]) => sum + count, 0);
+      const booksWithGenre = stats.genreBookCount;
       const max = Math.max(1, ...genres.map(([, count]) => count));
       const colors = [
         "#899B78",
@@ -871,7 +865,7 @@ useEffect(() => {
             <svg
               viewBox="0 0 180 180"
               role="img"
-              aria-label={`Donut chart showing ${total} finished books by genre in ${year}`}
+              aria-label={`Donut chart showing ${stats.booksFinished} finished books by genre in ${year}`}
               className="mx-auto w-full"
             >
               <circle
@@ -914,7 +908,7 @@ useEffect(() => {
                 fontSize="31"
                 fontWeight="600"
               >
-                {total}
+                {booksWithGenre}
               </text>
               <text
                 x="90"
@@ -928,7 +922,7 @@ useEffect(() => {
             </svg>
           </div>
 
-          <div className="w-full min-w-0 flex-1 space-y-4">
+          <div className="max-h-96 w-full min-w-0 flex-1 space-y-4 overflow-y-auto pr-2">
             {genres.map(([genre, count], index) => (
               <div key={genre}>
                 <div className="flex items-center gap-3">
