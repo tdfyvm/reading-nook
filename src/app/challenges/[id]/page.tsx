@@ -7,9 +7,10 @@ import { supabase } from "@/lib/supabase";
 import ChallengeProgress from "@/components/ChallengeProgress";
 import ChallengeBooks from "@/components/ChallengeBooks";
 import Confetti from "@/components/Confetti";
-import { formatDate, phase, unit } from "@/lib/challenges";
+import { formatDate, formatsLabel, phase, unit } from "@/lib/challenges";
 import LinkedTbrCard from "@/components/LinkedTbrCard";
 import LinkedIdeas from "@/components/LinkedIdeas";
+import ChallengeFormats from "@/components/ChallengeFormats";
 
 type Participant = {
   user_id: string;
@@ -39,6 +40,7 @@ type Detail = {
   my_share_notes: boolean;
   progress: number;
   participants: Participant[];
+  formats: string[] | null;
 };
 
 type Friend = { id: string; username: string };
@@ -68,6 +70,7 @@ function ChallengeContent() {
   const [editGoalAmount, setEditGoalAmount] = useState("");
   const [editStart, setEditStart] = useState("");
   const [editEnd, setEditEnd] = useState("");
+  const [editFormats, setEditFormats] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const {
@@ -221,6 +224,7 @@ function ChallengeContent() {
     setError("");
     setMessage("");
     setEditing(true);
+    setEditFormats(detail.formats ?? []);
   }
 
   async function saveEdit(event: FormEvent<HTMLFormElement>) {
@@ -253,6 +257,7 @@ function ChallengeContent() {
           p_goal_amount: amount,
           p_start: editStart,
           p_end: editEnd,
+          p_formats: editFormats.length > 0 ? editFormats : null,
           p_genre: editGenre || null,
         }),
       "Challenge updated."
@@ -367,6 +372,12 @@ function ChallengeContent() {
             {state === "ended" && " · finished"}
             {state === "upcoming" && " · starts soon"}
           </p>
+
+                    {detail.formats && detail.formats.length > 0 && (
+            <p className="mt-1 text-sm text-[#8C7D6A]">
+              Counts only: {formatsLabel(detail.formats)}
+            </p>
+          )}
 
           {detail.is_owner && !editing && (
             <button
@@ -517,6 +528,8 @@ function ChallengeContent() {
               </label>
             </div>
 
+            <ChallengeFormats value={editFormats} onChange={setEditFormats} />
+
             {detail.participants.length > 1 && (
               <p className="text-xs text-[#8C7D6A]">
                 Everyone in the challenge is counted against the new goal and
@@ -656,6 +669,7 @@ function ChallengeContent() {
   <p className="mt-3 text-xs text-[#8C7D6A]">
     Counted automatically from books with a reading end date between
     these dates.
+    {detail.formats && detail.formats.length > 0 && " Only the formats above count."}
   </p>
 </section>
 

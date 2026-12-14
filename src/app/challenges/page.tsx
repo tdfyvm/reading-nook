@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import ChallengeProgress from "@/components/ChallengeProgress";
-import { formatDate, phase, unit, type Challenge } from "@/lib/challenges";
+import { formatDate, formatsLabel, phase, unit, type Challenge } from "@/lib/challenges";
+import ChallengeFormats from "@/components/ChallengeFormats";
 
 type Invitation = {
   invitation_id: string;
@@ -57,6 +58,12 @@ function ChallengeCard({ challenge }: { challenge: Challenge }) {
           goalType={challenge.goal_type}
         />
       </div>
+
+      {challenge.formats && challenge.formats.length > 0 && (
+        <p className="mt-2 text-xs text-[#8C7D6A]">
+          Counts: {formatsLabel(challenge.formats)}
+        </p>
+      )}
     </Link>
   );
 }
@@ -81,6 +88,7 @@ function ChallengesContent() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [makePublic, setMakePublic] = useState(false);
+  const [formats, setFormats] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const {
@@ -155,6 +163,7 @@ function ChallengesContent() {
         p_start: startDate,
         p_end: endDate,
         p_genre: genre || null,
+        p_formats: formats.length > 0 ? formats : null,
       }
     );
 
@@ -519,6 +528,8 @@ const { data, error: acceptError } = await supabase.rpc(
                       />
                     </label>
                   </div>
+                  
+                                    <ChallengeFormats value={formats} onChange={setFormats} />
 
                   <label className="flex items-start gap-3 text-sm">
                     <input

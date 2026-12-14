@@ -11,6 +11,7 @@ export type Challenge = {
   is_owner: boolean;
   progress: number;
   participants: number;
+  formats: string[] | null;
 };
 
 export function formatDate(value: string) {
@@ -39,4 +40,20 @@ export function phase(start: string, end: string): "upcoming" | "active" | "ende
   if (today < start) return "upcoming";
   if (today > end) return "ended";
   return "active";
+}
+
+export const FORMAT_OPTIONS: { value: string; label: string }[] = [
+  { value: "Physical copy", label: "Physical copy" },
+  { value: "Ebook", label: "Ebook" },
+  { value: "Audiobook", label: "Audiobook" },
+  { value: "Library book", label: "Library book" },
+  { value: "Immersive reading", label: "Immersive reading" },
+  { value: "none", label: "No format set" },
+];
+
+export function formatsLabel(formats: string[] | null | undefined) {
+  if (!formats || formats.length === 0) return "";
+  return formats
+    .map((value) => FORMAT_OPTIONS.find((option) => option.value === value)?.label ?? value)
+    .join(", ");
 }

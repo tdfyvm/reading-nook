@@ -329,7 +329,7 @@ function BookcaseContent() {
         .map((book) => book.title.replace(/\s*\([^)]*\)\s*$/, "").trim().slice(0, 80))
         .filter(Boolean)
         .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }))
-        .slice(0, 100),
+        .slice(0, 200),
     [books]
   );
   const tbrKey = tbrTitles.join("|");
@@ -624,7 +624,7 @@ function BookcaseContent() {
                     {linkedId
                       ? " It also shows on the linked challenge's page."
                       : " Link a challenge above to show it on that challenge's page."}
-                    {unread > 100 && " Only the first 100 titles fit on a wheel."}
+                    {unread > 200 && " Only the first 200 titles fit on a wheel."}
                   </p>
                 )}
               </section>

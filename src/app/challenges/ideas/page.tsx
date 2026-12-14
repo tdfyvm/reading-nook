@@ -104,7 +104,7 @@ function IdeasContent() {
         .split("\n")
         .map((line) => line.trim().slice(0, 80))
         .filter(Boolean)
-        .slice(0, 40);
+        .slice(0, 200);
 
       const { data, error: insertError } = await supabase
         .from("challenge_wheels")

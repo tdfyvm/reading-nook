@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { formatDate, unit } from "@/lib/challenges";
+import { formatDate, formatsLabel, unit } from "@/lib/challenges";
 
 type Preview = {
   id: string;
@@ -17,6 +17,7 @@ type Preview = {
   owner_username: string | null;
   participants: number;
   already_joined: boolean;
+  formats: string[] | null;
 };
 
 function JoinContent() {
@@ -141,6 +142,10 @@ function JoinContent() {
             </p>
             <div className="mt-5 rounded-xl border border-[#E5D8C5] bg-[#FAF5ED] p-4">
   <p className="font-medium">Your goal</p>
+
+              {preview.formats && preview.formats.length > 0 && (
+              <p className="mt-1 text-sm">Counts only: {formatsLabel(preview.formats)}</p>
+            )}
 
   <label className="mt-3 flex items-center gap-2 text-sm">
     <input
