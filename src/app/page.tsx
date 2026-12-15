@@ -20,6 +20,7 @@ import SeriesBoosts from "@/components/SeriesBoosts";
 import CurrentClubReads from "@/components/CurrentClubReads";
 import MessageAlerts from "@/components/MessageAlerts";
 import { finishReadingToday, startReadingToday } from "@/lib/readingDates";
+import TbrCard from "@/components/TbrCard";
 
 type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
@@ -1313,6 +1314,13 @@ setBooks((current) =>
               {message}
             </p>
           )}
+
+          <TbrCard
+  refreshKey={`${books.length}-${counts.reading}-${counts.rereading}-${counts.read}-${counts.wishlist}-${counts.stopped}-${editingBookId ?? "idle"}`}
+  onLibraryChanged={() => {
+    if (userId) void loadBooks(userId);
+  }}
+/>
 
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
