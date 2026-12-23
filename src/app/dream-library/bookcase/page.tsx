@@ -535,6 +535,11 @@ function BookcaseContent() {
             The Reading Nook
           </p>
           <h1 className="font-serif text-4xl">My bookcase</h1>
+          <img
+          src="/decorations/girlfaceinbook.png"
+          alt=""
+          className="mt-4 w-50 h-auto self-start object-contain"
+          />
         </header>
 
         {error && (

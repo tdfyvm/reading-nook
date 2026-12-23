@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import ChallengeProgress from "@/components/ChallengeProgress";
-import { formatDate, formatsLabel, phase, unit, type Challenge } from "@/lib/challenges";
+import { formatDate, formatsLabel, phase, unit, type Challenge, genresLabel } from "@/lib/challenges";
 import ChallengeFormats from "@/components/ChallengeFormats";
+import ChallengeGenres from "@/components/ChallengeGenres";
 
 type Invitation = {
   invitation_id: string;
@@ -54,7 +55,7 @@ function ChallengeCard({ challenge }: { challenge: Challenge }) {
       <div className="mt-4">
         <ChallengeProgress
           progress={challenge.progress}
-          goal={challenge.goal_amount}
+          goal={challenge.my_goal_amount}
           goalType={challenge.goal_type}
         />
       </div>
@@ -63,6 +64,12 @@ function ChallengeCard({ challenge }: { challenge: Challenge }) {
         <p className="mt-2 text-xs text-[#8C7D6A]">
           Counts: {formatsLabel(challenge.formats)}
         </p>
+      )}
+            {challenge.genres_include && challenge.genres_include.length > 0 && (
+        <p className="text-xs text-[#8C7D6A]">Only genres: {genresLabel(challenge.genres_include)}</p>
+      )}
+      {challenge.genres_exclude && challenge.genres_exclude.length > 0 && (
+        <p className="text-xs text-[#8C7D6A]">Not counting: {genresLabel(challenge.genres_exclude)}</p>
       )}
     </Link>
   );
@@ -82,13 +89,14 @@ function ChallengesContent() {
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [genre, setGenre] = useState("");
   const [goalType, setGoalType] = useState<"books" | "pages">("books");
   const [goalAmount, setGoalAmount] = useState("12");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [makePublic, setMakePublic] = useState(false);
   const [formats, setFormats] = useState<string[]>([]);
+  const [genresInclude, setGenresInclude] = useState<string[]>([]);
+  const [genresExclude, setGenresExclude] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const {
@@ -162,8 +170,9 @@ function ChallengesContent() {
         p_goal_amount: amount,
         p_start: startDate,
         p_end: endDate,
-        p_genre: genre || null,
         p_formats: formats.length > 0 ? formats : null,
+        p_genres_include: genresInclude.length > 0 ? genresInclude : null,
+        p_genres_exclude: genresExclude.length > 0 ? genresExclude : null,
       }
     );
 
@@ -279,11 +288,18 @@ const { data, error: acceptError } = await supabase.rpc(
           <p className="mt-3 max-w-xl text-[#786956]">
             Set a goal and your finished books are counted automatically.
           </p>
+
         </header>
+
+        <img
+          src="/decorations/dragonoutbook.png"
+          alt=""
+          className="mt-10 w-40 h-auto self-center object-contain"
+          />
 
                   <Link
             href="/challenges/ideas"
-            className="mt-4 inline-block rounded-full border border-[#D8CCBA] px-5 py-2 text-sm hover:bg-[#EEE6D9]"
+            className="mt-4 mb-4 inline-block rounded-full border border-[#D8CCBA] px-5 py-2 text-sm hover:bg-[#EEE6D9]"
           >
             Challenge ideas ✨
           </Link>
@@ -430,54 +446,6 @@ const { data, error: acceptError } = await supabase.rpc(
                     />
                   </label>
 
-                  <label className="block text-sm font-medium">
-  Genre (optional)
-  <select
-    value={genre}
-    onChange={(event) => setGenre(event.target.value)}
-    className="mt-1 w-full rounded-xl border border-[#DCCFBD] bg-white px-4 py-3 font-normal"
-  >
-    <option value="">All genres</option>
-    {[
-      "Adventure",
-      "Biography",
-      "Classics",
-      "Contemporary",
-      "Crime",
-      "Danmei",
-      "Dystopian",
-      "Fantasy",
-      "Graphic novel",
-      "Historical fiction",
-      "History",
-      "Holiday",
-      "Horror",
-      "Humor",
-      "Literary fiction",
-      "Memoir",
-      "Mystery",
-      "Mythology",
-      "Paranormal",
-      "Philosophy",
-      "Poetry",
-      "Psychology",
-      "Romance",
-      "RPG",
-      "Sci-Fi",
-      "Science",
-      "Science fiction",
-      "Thriller",
-      "Young adult",
-    ].map((item) => (
-      <option key={item} value={item}>
-        {item}
-      </option>
-    ))}
-  </select>
-  <span className="mt-1 block text-xs font-normal text-[#786956]">
-    Only books tagged with this genre will count toward your goal.
-  </span>
-</label>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block text-sm font-medium">
@@ -530,6 +498,12 @@ const { data, error: acceptError } = await supabase.rpc(
                   </div>
                   
                                     <ChallengeFormats value={formats} onChange={setFormats} />
+                                    <ChallengeGenres
+                                      include={genresInclude}
+                                      exclude={genresExclude}
+                                      onInclude={setGenresInclude}
+                                      onExclude={setGenresExclude}
+                                    />
 
                   <label className="flex items-start gap-3 text-sm">
                     <input

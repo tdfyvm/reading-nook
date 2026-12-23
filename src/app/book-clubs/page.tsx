@@ -106,9 +106,17 @@ export default function BookClubsPage() {
             The Reading Nook
           </p>
           <h1 className="mt-2 font-serif text-4xl">Book Clubs</h1>
-          <p className="mt-3 max-w-2xl text-[#75634D]">
+
+          <img
+          src="/decorations/girlfaceinbook.png"
+          alt=""
+          className="mt-4 w-50 h-auto self-start object-contain"
+          />
+
+          <p className="mt-3 mb-2 max-w-2xl text-[#75634D]">
             A little corner to read, share and discover books together.
           </p>
+
           <Link
             href="/book-clubs/invitations"
             className="inline-block rounded-full border border-[#D8CCBA] px-4 py-3 text-sm text-[#75634D] transition hover:bg-[#EEE6D9]"

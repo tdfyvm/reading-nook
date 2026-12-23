@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { formatDate, formatsLabel, unit } from "@/lib/challenges";
+import { formatDate, formatsLabel, unit, genresLabel } from "@/lib/challenges";
 
 type Preview = {
   id: string;
@@ -18,6 +18,8 @@ type Preview = {
   participants: number;
   already_joined: boolean;
   formats: string[] | null;
+  genres_include: string[] | null;
+  genres_exclude: string[] | null;
 };
 
 function JoinContent() {
@@ -144,7 +146,14 @@ function JoinContent() {
   <p className="font-medium">Your goal</p>
 
               {preview.formats && preview.formats.length > 0 && (
-              <p className="mt-1 text-sm">Counts only: {formatsLabel(preview.formats)}</p>
+              <p className="mt-1 text-sm">Counts only: {formatsLabel(preview.formats)}
+                          {preview.genres_include && preview.genres_include.length > 0 && (
+              <p className="mt-1 text-sm">Only genres: {genresLabel(preview.genres_include)}</p>
+            )}
+            {preview.genres_exclude && preview.genres_exclude.length > 0 && (
+              <p className="mt-1 text-sm">Not counting: {genresLabel(preview.genres_exclude)}</p>
+            )}
+              </p>
             )}
 
   <label className="mt-3 flex items-center gap-2 text-sm">

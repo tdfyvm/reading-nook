@@ -284,14 +284,19 @@ export default function TbrCard({
   return (
     <section
       className="relative mb-10 overflow-hidden rounded-3xl border-2 p-6 shadow-sm sm:p-8"
-      style={{ background: theme.bg, borderColor: theme.border, color: theme.ink }}
+      style={{ borderColor: theme.border, color: theme.ink }}
     >
+      <div
+      aria-hidden="true"
+      className="absolute inset-0 bg-cover bg-center opacity-40"
+      style={{ backgroundImage: `url('${theme.image}')`}}
+      />
       <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 select-none text-3xl opacity-60">{theme.deco[0]}</span>
       <span aria-hidden="true" className="pointer-events-none absolute right-3 top-2 select-none text-3xl opacity-60">{theme.deco[1]}</span>
       <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-3 select-none text-3xl opacity-50">{theme.deco[2]}</span>
       <span aria-hidden="true" className="pointer-events-none absolute bottom-2 right-3 select-none text-3xl opacity-50">{theme.deco[3]}</span>
 
-      <div className="relative">
+      <div className="relative z-10">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 className="font-serif text-2xl sm:text-3xl">

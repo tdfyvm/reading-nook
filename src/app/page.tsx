@@ -1048,8 +1048,13 @@ setBooks((current) =>
       A quiet place for every book and every thought.
     </p>
   </div>
+  <img
+    src="/decorations/girloncouch.png"
+    alt=""
+    className="ml-24 -mt-12 w-100 h-auto self-start object-contain"
+    />
 
-  <div className="flex flex-wrap gap-2">
+  <div className="flex flex-wrap items-start gap-2">
     
 <Link
   href="/stats"

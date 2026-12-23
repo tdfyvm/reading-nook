@@ -7,6 +7,7 @@ export type Theme = {
   title: string;
   tagline: string;
   bg: string;
+  image: string;
   border: string;
   ink: string;
   accent: string;
@@ -27,46 +28,55 @@ export const THEMES: Record<SeasonKey, Theme> = {
   christmas: {
     label: "Christmas", title: "Cozy Christmas TBR", tagline: "Books to unwrap by the fire",
     bg: "linear-gradient(135deg,#FDECEC 0%,#F3FAF1 100%)", border: "#C0504D",
+    image: "/decorations/christmasstall.png",
     ink: "#4A2B2B", accent: "#B3402F", deco: ["🎄", "⛄", "🎁", "❄️"],
   },
   newyear: {
     label: "New year", title: "New year, new books", tagline: "A fresh stack for a fresh start",
     bg: "linear-gradient(135deg,#FFF7DB 0%,#E8E6FA 100%)", border: "#C9A64A",
+    image: "/decorations/newyearbg.png",
     ink: "#3B3358", accent: "#8E6FC9", deco: ["🎆", "🥂", "✨", "🎉"],
   },
   winter: {
     label: "Winter", title: "Winter reading stack", tagline: "Blankets, tea and long evenings",
     bg: "linear-gradient(135deg,#EAF2FA 0%,#F8FBFF 100%)", border: "#9DB9D6",
+    image: "/decorations/wintericonsbg.png",
     ink: "#33475B", accent: "#5C86B0", deco: ["❄️", "🧣", "☕", "🧤"],
   },
   spring: {
     label: "Spring", title: "Spring TBR", tagline: "Books for blossom season",
     bg: "linear-gradient(135deg,#F1F9E8 0%,#FDEFF3 100%)", border: "#A9CF8E",
+    image: "/decorations/springbg.png",
     ink: "#3E5238", accent: "#6FA35A", deco: ["🌸", "🌷", "🐝", "🌱"],
   },
   easter: {
     label: "Easter bunny", title: "Easter bunny TBR", tagline: "Hop into a good book",
     bg: "linear-gradient(135deg,#FFF8D8 0%,#F3E8FB 100%)", border: "#C9B2E8",
+    image: "/decorations/bunnycouple.png",
     ink: "#4B3B66", accent: "#A47CD6", deco: ["🐰", "🥚", "🌷", "🐣"],
   },
   summer: {
     label: "Summer", title: "Summer TBR", tagline: "Sun, sand and one more chapter",
     bg: "linear-gradient(135deg,#FFF3D6 0%,#E1F4FA 100%)", border: "#F0B95A",
+    image: "/decorations/summerbg.jpg",
     ink: "#5A4320", accent: "#E8963A", deco: ["☀️", "🏖️", "🍉", "🕶️"],
   },
   school: {
     label: "Back to school", title: "Back to school TBR", tagline: "Required reading, but make it fun",
     bg: "linear-gradient(135deg,#FFF6D8 0%,#E7EDF8 100%)", border: "#8FA8D6",
+    image: "/decorations/unicastle.png",
     ink: "#33415C", accent: "#4F6FB0", deco: ["🎒", "✏️", "📐", "🍎"],
   },
   autumn: {
     label: "Autumn", title: "Autumn TBR", tagline: "Falling leaves, rising stacks",
     bg: "linear-gradient(135deg,#FBE9D5 0%,#F5E3D0 100%)", border: "#D9A06B",
+    image: "/decorations/autumnbgcute.jpg",
     ink: "#5A3A1E", accent: "#C2702F", deco: ["🍂", "🍁", "🌰", "🍄"],
   },
   halloween: {
     label: "Halloween", title: "Spooky TBR", tagline: "Read it if you dare",
     bg: "linear-gradient(135deg,#2B2233 0%,#4A2B4F 100%)", border: "#E8892A",
+    image: "/decorations/witchybookcase.png",
     ink: "#F5E9FF", accent: "#F2A33A", deco: ["🎃", "🦇", "👻", "🕸️"],
   },
 };

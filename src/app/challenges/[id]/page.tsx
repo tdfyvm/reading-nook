@@ -7,10 +7,11 @@ import { supabase } from "@/lib/supabase";
 import ChallengeProgress from "@/components/ChallengeProgress";
 import ChallengeBooks from "@/components/ChallengeBooks";
 import Confetti from "@/components/Confetti";
-import { formatDate, formatsLabel, phase, unit } from "@/lib/challenges";
+import { formatDate, formatsLabel, phase, unit, genresLabel } from "@/lib/challenges";
 import LinkedTbrCard from "@/components/LinkedTbrCard";
 import LinkedIdeas from "@/components/LinkedIdeas";
 import ChallengeFormats from "@/components/ChallengeFormats";
+import ChallengeGenres from "@/components/ChallengeGenres";
 
 type Participant = {
   user_id: string;
@@ -25,7 +26,6 @@ type Detail = {
   id: string;
   title: string;
   description: string | null;
-  genre: string | null;
   goal_type: "books" | "pages";
   goal_amount: number;
   my_goal_amount: number;
@@ -41,6 +41,8 @@ type Detail = {
   progress: number;
   participants: Participant[];
   formats: string[] | null;
+  genres_include: string[] | null;
+  genres_exclude: string[] | null;
 };
 
 type Friend = { id: string; username: string };
@@ -65,12 +67,13 @@ function ChallengeContent() {
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [editGenre, setEditGenre] = useState("");
   const [editGoalType, setEditGoalType] = useState<"books" | "pages">("books");
   const [editGoalAmount, setEditGoalAmount] = useState("");
   const [editStart, setEditStart] = useState("");
   const [editEnd, setEditEnd] = useState("");
   const [editFormats, setEditFormats] = useState<string[]>([]);
+  const [editGenresInclude, setEditGenresInclude] = useState<string[]>([]);
+  const [editGenresExclude, setEditGenresExclude] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const {
@@ -216,7 +219,6 @@ function ChallengeContent() {
     if (!detail) return;
     setEditTitle(detail.title);
     setEditDescription(detail.description ?? "");
-    setEditGenre(detail.genre ?? "");
     setEditGoalType(detail.goal_type);
     setEditGoalAmount(String(detail.goal_amount));
     setEditStart(detail.start_date);
@@ -225,6 +227,8 @@ function ChallengeContent() {
     setMessage("");
     setEditing(true);
     setEditFormats(detail.formats ?? []);
+    setEditGenresInclude(detail.genres_include ?? []);
+    setEditGenresExclude(detail.genres_exclude ?? []);
   }
 
   async function saveEdit(event: FormEvent<HTMLFormElement>) {
@@ -258,7 +262,8 @@ function ChallengeContent() {
           p_start: editStart,
           p_end: editEnd,
           p_formats: editFormats.length > 0 ? editFormats : null,
-          p_genre: editGenre || null,
+          p_genres_include: editGenresInclude.length > 0 ? editGenresInclude : null,
+          p_genres_exclude: editGenresExclude.length > 0 ? editGenresExclude : null,
         }),
       "Challenge updated."
     );
@@ -373,11 +378,21 @@ function ChallengeContent() {
             {state === "upcoming" && " · starts soon"}
           </p>
 
-                    {detail.formats && detail.formats.length > 0 && (
-            <p className="mt-1 text-sm text-[#8C7D6A]">
-              Counts only: {formatsLabel(detail.formats)}
-            </p>
-          )}
+          {detail.formats && detail.formats.length > 0 && (
+  <p className="mt-1 text-sm text-[#8C7D6A]">
+    Counts only: {formatsLabel(detail.formats)}
+  </p>
+)}
+{detail.genres_include && detail.genres_include.length > 0 && (
+  <p className="mt-1 text-sm text-[#8C7D6A]">
+    Only genres: {genresLabel(detail.genres_include)}
+  </p>
+)}
+{detail.genres_exclude && detail.genres_exclude.length > 0 && (
+  <p className="mt-1 text-sm text-[#8C7D6A]">
+    Not counting: {genresLabel(detail.genres_exclude)}
+  </p>
+)}
 
           {detail.is_owner && !editing && (
             <button
@@ -428,55 +443,6 @@ function ChallengeContent() {
                 className="mt-1 w-full rounded-xl border border-[#DCCFBD] px-4 py-3 font-normal outline-none focus:border-[#8B6F47]"
               />
             </label>
-
-            <label className="block text-sm font-medium">
-  Genre (optional)
-  <select
-    value={editGenre}
-    onChange={(event) => setEditGenre(event.target.value)}
-    className="mt-1 w-full rounded-xl border border-[#DCCFBD] bg-white px-4 py-3 font-normal"
-  >
-    <option value="">All genres</option>
-    {[
-      "Adventure",
-      "Biography",
-      "Classics",
-      "Contemporary",
-      "Crime",
-      "Danmei",
-      "Dystopian",
-      "Fantasy",
-      "Graphic novel",
-      "Historical fiction",
-      "History",
-      "Holiday",
-      "Horror",
-      "Humor",
-      "Literary fiction",
-      "Memoir",
-      "Mystery",
-      "Mythology",
-      "Paranormal",
-      "Philosophy",
-      "Poetry",
-      "Psychology",
-      "Romance",
-      "RPG",
-      "Sci-Fi",
-      "Science",
-      "Science fiction",
-      "Thriller",
-      "Young adult",
-    ].map((item) => (
-      <option key={item} value={item}>
-        {item}
-      </option>
-    ))}
-  </select>
-  <span className="mt-1 block text-xs font-normal text-[#786956]">
-    Only books tagged with this genre will count toward your goal.
-  </span>
-</label>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-medium">
@@ -529,6 +495,12 @@ function ChallengeContent() {
             </div>
 
             <ChallengeFormats value={editFormats} onChange={setEditFormats} />
+            <ChallengeGenres
+              include={editGenresInclude}
+              exclude={editGenresExclude}
+              onInclude={setEditGenresInclude}
+              onExclude={setEditGenresExclude}
+            />
 
             {detail.participants.length > 1 && (
               <p className="text-xs text-[#8C7D6A]">

@@ -5,6 +5,7 @@ export type Challenge = {
   genre: string |null;
   goal_type: "books" | "pages";
   goal_amount: number;
+  my_goal_amount: number;
   start_date: string;
   end_date: string;
   is_public: boolean;
@@ -12,6 +13,8 @@ export type Challenge = {
   progress: number;
   participants: number;
   formats: string[] | null;
+  genres_include: string[] | null;
+  genres_exclude: string[] | null;
 };
 
 export function formatDate(value: string) {
@@ -56,4 +59,8 @@ export function formatsLabel(formats: string[] | null | undefined) {
   return formats
     .map((value) => FORMAT_OPTIONS.find((option) => option.value === value)?.label ?? value)
     .join(", ");
+}
+
+export function genresLabel(list: string[] | null | undefined) {
+  return (list ?? []).join(", ");
 }

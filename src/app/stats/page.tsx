@@ -357,6 +357,13 @@ useEffect(() => {
             <h1 className="font-serif text-4xl font-medium sm:text-5xl">
               Reading Stats
             </h1>
+
+            <img
+          src="/decorations/bookinhand.png"
+          alt=""
+          className="ml-10 w-40 h-auto self-start object-contain"
+          />
+
             <p className="mt-3 text-[#8C7D6A]">
               Every page is part of your story.
             </p>
