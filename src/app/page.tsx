@@ -21,6 +21,7 @@ import CurrentClubReads from "@/components/CurrentClubReads";
 import MessageAlerts from "@/components/MessageAlerts";
 import { finishReadingToday, startReadingToday } from "@/lib/readingDates";
 import TbrCard from "@/components/TbrCard";
+import OpenLibrarySearch, { type OLResult } from "@/components/OpenLibrarySearch";
 
 type BookStatus = "Reading" | "Rereading" | "Read" | "Want to read" | "Stopped reading";
 
@@ -144,6 +145,9 @@ export default function Home() {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [isAddFormOpen, setIsAddFormOpen] = useState(false);
+  const [addMode, setAddMode] = useState<"search" | "manual">("search");
+  const [searchStatus, setSearchStatus] = useState<BookStatus>("Want to read");
+  const [searchMessage, setSearchMessage] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newAuthor, setNewAuthor] = useState("");
   const [newStatus, setNewStatus] =
@@ -366,7 +370,8 @@ if (!cancelled && coverIds.length > 0) {
       } catch (error) {
         console.error("Couldn't look up book cover:", {
           book: book.title,
-          error,
+          errorMessage:
+          error instanceof Error ? error.message : String(error),
       });
     }
   }
@@ -668,6 +673,77 @@ async function saveReadingVersion(book: Book, version: string) {
     wishlist: books.filter((book) => book.status === "Want to read").length,
     stopped: books.filter((book) => book.status === "Stopped reading").length,
   };
+
+  async function addFromSearch(result: OLResult) {
+    if (!userId || isSaving) return;
+
+    const title = result.title.trim();
+    const author = (result.author ?? "").trim() || "Unknown author";
+
+    const already = books.some(
+      (book) =>
+        normalizeKey(book.title) === normalizeKey(title) &&
+        normalizeKey(book.author) === normalizeKey(author)
+    );
+
+    if (
+      already &&
+      !window.confirm(`"${title}" is already in your library. Add it again anyway?`)
+    ) {
+      return;
+    }
+
+    setIsSaving(true);
+    setSearchMessage("");
+    setMessage("");
+
+    const { data, error } = await supabase
+      .from("books")
+      .insert({
+        owner_id: userId,
+        title: title.slice(0, 300),
+        author: author.slice(0, 300),
+        status: searchStatus,
+        rating: 0,
+        cover_id: result.cover_id,
+      })
+      .select("id, title, author, status, rating, genre, notes, cover_id, custom_cover_url, custom_cover_path, reading_version, total_pages, current_page")
+      .single();
+
+    if (error || !data) {
+      setIsSaving(false);
+      setSearchMessage(`Couldn't add the book: ${error?.message ?? "unknown error"}`);
+      return;
+    }
+
+    if (searchStatus === "Reading") {
+      const problem = await startReadingToday(data.id);
+      if (problem) console.error("Couldn't set the start date:", problem);
+    }
+
+    setIsSaving(false);
+
+    setBooks((current) => [
+      decorateBook({
+        id: data.id,
+        title: data.title,
+        author: data.author,
+        status: data.status as BookStatus,
+        rating: data.rating,
+        genre: data.genre,
+        coverId: data.cover_id,
+        custom_cover_url: data.custom_cover_url,
+        custom_cover_path: data.custom_cover_path,
+        reading_version: data.reading_version,
+        notes: data.notes,
+        total_pages: data.total_pages,
+        current_page: data.current_page,
+      }),
+      ...current,
+    ]);
+
+    setSearchMessage(`"${title}" was added to your library. You can search for another.`);
+  }
 
   async function addBook(event: React.FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -1149,7 +1225,11 @@ setBooks((current) =>
 
     <button
       type="button"
-      onClick={() => setIsAddFormOpen(true)}
+      onClick={() => {
+        setAddMode("search");
+        setSearchMessage("");
+        setIsAddFormOpen(true);
+      }}
       disabled={isSaving || isLoading}
       className="rounded-full bg-[#75634D] px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#5D4C39] disabled:opacity-60"
     >
@@ -1193,7 +1273,53 @@ setBooks((current) =>
       </button>
     </div>
 
-    <form onSubmit={addBook} className="space-y-5">
+    {addMode === "search" && (
+      <div className="space-y-4">
+        <label className="block text-sm font-medium">
+          Add it as
+          <select
+            value={searchStatus}
+            onChange={(event) => setSearchStatus(event.target.value as BookStatus)}
+            className="mt-1 w-full rounded-xl border border-[#E4D9C8] bg-[#FDFBF7] px-4 py-3 font-normal sm:max-w-xs"
+          >
+            <option value="Want to read">Want to read</option>
+            <option value="Reading">Currently reading</option>
+            <option value="Read">Finished reading</option>
+          </select>
+        </label>
+
+        <OpenLibrarySearch actionLabel="Add" onPick={addFromSearch} busy={isSaving} />
+
+        {searchMessage && (
+          <p role="status" className="rounded-xl bg-[#F0F6EA] p-3 text-sm text-[#556B4A]">
+            {searchMessage}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setAddMode("manual")}
+          className="rounded-full border border-[#D8CCBA] px-5 py-3 text-sm text-[#75634D] hover:bg-[#EEE6D9]"
+        >
+          Can&apos;t find it? Add it manually
+        </button>
+      </div>
+    )}
+
+    {addMode === "manual" && (
+      <button
+        type="button"
+        onClick={() => setAddMode("search")}
+        className="mb-4 text-sm underline"
+      >
+        ← Back to search
+      </button>
+    )}
+
+    <form 
+    onSubmit={addBook}
+    className={addMode === "manual" ? "space-y-5" : "hidden"}
+    >
       <div>
         <label htmlFor="book-title" className="mb-2 block text-sm font-medium">
           Book title *
