@@ -1057,7 +1057,13 @@ setBooks((current) =>
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F5EE] text-[#453B32]">
+    <main className="relative min-h-screen bg-[#F8F5EE] text-[#453B32]">
+      <Link
+  href="/cinema"
+  className="absolute right-4 top-4 z-20 rounded-full bg-[#8E1F2F] px-4 py-2 text-sm font-medium text-white shadow-md hover:bg-[#A62A3C]"
+>
+  🎬 Cinema
+</Link>
       <div className="mx-auto flex min-h-screen max-w-7xl">
         <aside className="hidden w-64 shrink-0 border-r border-[#E9E0D2] bg-[#F2EDE3] p-7 md:block">
           <div className="mb-12">
