@@ -24,10 +24,11 @@ export type Title = {
   favorite: boolean;
   owned: boolean;
   favorited_at: string | null;
+  genres: string[];
 };
 
 export const TITLE_FIELDS =
-  "id, media_type, tmdb_id, title, release_year, poster_path, poster_url, overview, director, cast_names, runtime_minutes, season_episodes, status, rating, watched_on, started_on, finished_on, favorite, owned, favorited_at";
+  "id, media_type, tmdb_id, title, release_year, poster_path, poster_url, overview, director, cast_names, runtime_minutes, season_episodes, status, rating, watched_on, started_on, finished_on, favorite, owned, favorited_at, genres";
 
 export const STATUS_OPTIONS: { value: CinemaStatus; label: string }[] = [
   { value: "seen", label: "Seen" },

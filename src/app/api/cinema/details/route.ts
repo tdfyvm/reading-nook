@@ -50,5 +50,6 @@ export async function GET(request: Request) {
     cast: cast.slice(0, 8).map((p) => p.name),
     runtime: type === "movie" ? (d.runtime ?? null) : ((d.episode_run_time ?? [])[0] ?? null),
     season_episodes: type === "tv" && seasons.length > 0 ? seasons : null,
+    genres: ((d.genres ?? []) as { name: string }[]).map((g) => g.name).slice(0,6),
   });
 }
