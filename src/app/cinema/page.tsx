@@ -13,7 +13,7 @@ const SEATS: { href: string; icon: string; label: string; ready: boolean }[] = [
   { href: "/cinema/directors", icon: "🎬", label: "Directors", ready: true },
   { href: "/cinema/challenges", icon: "🏆", label: "Challenges", ready: true },
   { href: "/cinema/calendar", icon: "📅", label: "Calendar", ready: true },
-  { href: "/cinema/clubs", icon: "🍿", label: "Film clubs", ready: false },
+  { href: "/cinema/clubs", icon: "🍿", label: "Film clubs", ready: true },
   { href: "/cinema/books", icon: "📚", label: "Book to screen", ready: true },
   { href: "/cinema/stats", icon: "📊", label: "Box Office", ready: true },
   { href: "/cinema/shop", icon: "📀", label: "Video Club", ready: true },
