@@ -1023,6 +1023,36 @@ setBooks((current) =>
     setMessage(`"${book.title}" was removed.`);
   }
 
+      async function savePage(book: Book, text: string) {
+    if (!userId) return false;
+
+    const value = Number(text);
+    const max = book.total_pages ?? 0;
+
+    if (text.trim() === "" || !Number.isInteger(value) || value < 0 || (max > 0 && value > max)) {
+      setMessage(`Please enter a page between 0 and ${max}.`);
+      return false;
+    }
+
+    if (value === book.current_page) return true;
+
+    const { error } = await supabase
+      .from("books")
+      .update({ current_page: value })
+      .eq("id", book.id)
+      .eq("owner_id", userId);
+
+    if (error) {
+      setMessage(`Couldn't save your page: ${error.message}`);
+      return false;
+    }
+
+    setBooks((current) =>
+      current.map((item) => (item.id === book.id ? { ...item, current_page: value } : item))
+    );
+    return true;
+  }
+
     async function finishReading(book: Book) {
     if (!userId) return;
 
@@ -1734,9 +1764,37 @@ setBooks((current) =>
       />
     </div>
 
-    <p className="mt-1 text-xs text-[#786B5D]">
-      Page {book.current_page} of {book.total_pages}
-    </p>
+        {book.status === "Reading" ? (
+      <label className="mt-1 flex items-center gap-1 text-xs text-[#786B5D]">
+        Page
+        <input
+          key={`${book.id}-${book.current_page}`}
+          type="number"
+          min="0"
+          max={book.total_pages}
+          defaultValue={book.current_page}
+          onBlur={(event) => {
+            const input = event.currentTarget;
+            void savePage(book, input.value).then((ok) => {
+              if (!ok) input.value = String(book.current_page);
+            });
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+          aria-label={`Current page of ${book.title}`}
+          className="w-16 rounded-md border border-[#D8CCBA] bg-white px-2 py-0.5 text-xs"
+        />
+        of {book.total_pages}
+      </label>
+    ) : (
+      <p className="mt-1 text-xs text-[#786B5D]">
+        Page {book.current_page} of {book.total_pages}
+      </p>
+    )}
   </div>
 )}
 

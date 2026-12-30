@@ -30,7 +30,7 @@ type VTitle = {
   genres: string[];
 };
 type Chain = { id: string; name: string; link_type: LinkType; ended: boolean };
-type ChainLink = { id: string; chain_id: string; title_id: string; position: number; link_value: string | null };
+type ChainLink = { id: string; chain_id: string; title_id: string; position: number; link_value: string | null; note: string | null };
 
 const VT_COLS = "id, title, poster_path, poster_url, status, release_year, cast_names, director, genres";
 const inputClass =
@@ -46,6 +46,71 @@ function values(t: VTitle, type: LinkType): string[] {
 function shared(a: VTitle, b: VTitle, type: LinkType) {
   const other = new Set(values(b, type).map((v) => v.toLowerCase()));
   return values(a, type).filter((v) => other.has(v.toLowerCase()));
+}
+
+function NoteLine({
+  index,
+  title,
+  note,
+  onSave,
+}: {
+  index: number;
+  title: string;
+  note: string | null;
+  onSave: (text: string) => Promise<string>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(note ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    setBusy(true);
+    const problem = await onSave(text);
+    setBusy(false);
+    if (problem) setError(problem);
+    else setEditing(false);
+  }
+
+  return (
+    <div className="rounded-xl bg-white/5 p-3 text-sm">
+      <p className="font-medium">
+        {index}. {title}
+      </p>
+
+      {editing ? (
+        <div className="mt-2 space-y-2">
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            rows={3}
+            className="w-full rounded-lg border border-[#DCCFBD] bg-white p-2 text-sm text-[#2B2024]"
+          />
+          <div className="flex gap-3 text-xs">
+            <button type="button" onClick={() => void save()} disabled={busy} className="rounded-full bg-[#8E1F2F] px-4 py-1.5 text-white disabled:opacity-50">
+              Save note
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className="underline">
+              Cancel
+            </button>
+          </div>
+          {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+        </div>
+      ) : (
+        <>
+          {note ? (
+            <p className="mt-1 whitespace-pre-wrap opacity-90">{note}</p>
+          ) : (
+            <p className="mt-1 italic opacity-60">No note yet.</p>
+          )}
+          <button type="button" onClick={() => setEditing(true)} className="mt-1 text-xs underline">
+            {note ? "Edit note" : "Add a note"}
+          </button>
+        </>
+      )}
+    </div>
+  );
 }
 
 function ChainBox({
@@ -65,6 +130,7 @@ function ChainBox({
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
 
   const type = TYPES.find((t) => t.value === chain.link_type) ?? TYPES[0];
   const auto = chain.link_type === "actor" || chain.link_type === "director" || chain.link_type === "genre";
@@ -100,6 +166,17 @@ function ChainBox({
     return true;
   }
 
+    async function saveNote(linkId: string, text: string) {
+    const { error: noteError } = await supabase
+      .from("cinema_chain_links")
+      .update({ note: text.trim().slice(0, 1000) || null })
+      .eq("id", linkId);
+
+    if (noteError) return noteError.message;
+    onChanged();
+    return "";
+  }
+
   async function add() {
     if (!pickId) return;
 
@@ -130,6 +207,7 @@ function ChainBox({
       setPickId("");
       setChoice("");
       setTyped("");
+      setNote("");
     }
   }
 
@@ -205,6 +283,21 @@ function ChainBox({
         </ol>
       )}
 
+      {items.length > 0 && (
+        <div className="mt-6 space-y-2">
+          <h4 className="font-serif text-lg">Chain notes</h4>
+          {items.map(({ link, t }, index) => (
+            <NoteLine
+              key={`${link.id}-${link.note ?? ""}`}
+              index={index + 1}
+              title={t.title}
+              note={link.note}
+              onSave={(text) => saveNote(link.id, text)}
+            />
+          ))}
+        </div>
+      )}
+
       {possible !== null && !chain.ended && (
         <p className="mt-4 text-center text-xs text-[#E8B86A]">
           {possible === 0
@@ -255,6 +348,20 @@ function ChainBox({
                 <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={100} placeholder={type.help} className={`mt-1 ${inputClass}`} />
               </label>
             </div>
+          )}
+
+            {pickId && (
+            <label className="block text-sm">
+              {items.length === 0 ? "Why did you start here? (optional)" : "Notes on this link (optional)"}
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={1000}
+                rows={2}
+                placeholder="What did you notice that led to the next film?"
+                className={`mt-1 ${inputClass}`}
+              />
+            </label>
           )}
 
           <div className="flex flex-wrap gap-3">
@@ -323,7 +430,7 @@ function ChainsContent() {
     if (chainError) setError("Couldn't load your chains: " + chainError.message);
     setChains((c ?? []) as Chain[]);
 
-    const { data: l } = await supabase.from("cinema_chain_links").select("id, chain_id, title_id, position, link_value");
+    const { data: l } = await supabase.from("cinema_chain_links").select("id, chain_id, title_id, position, link_value, note");
     setLinks((l ?? []) as ChainLink[]);
 
     const { data: t } = await supabase.from("cinema_titles").select(VT_COLS).order("title", { ascending: true });

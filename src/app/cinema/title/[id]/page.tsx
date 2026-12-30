@@ -21,6 +21,7 @@ import { isHttpsUrl } from "@/lib/library";
 import FilmViewings from "@/components/FilmViewings";
 import SeriesViewings from "@/components/SeriesViewings";
 import WatchSessions from "@/components/WatchSessions";
+import TitleLinks from "@/components/TitleLinks";
 
 const inputClass =
   "w-full rounded-lg border border-[#DCCFBD] bg-white px-3 py-2 text-sm text-[#2B2024] outline-none";
@@ -325,6 +326,7 @@ function TitleContent() {
               </div>
             </section>
              {isTv && <WatchSessions titleId={t.id} />}
+             <TitleLinks titleId={t.id} tmdbId={t.tmdb_id} title={t.title} mediaType={t.media_type} />
 
             <div className="mt-5 flex flex-wrap gap-4 text-sm">
               {!isTv && t.tmdb_id && (
