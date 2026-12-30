@@ -18,6 +18,9 @@ import {
 } from "@/lib/cinema";
 import { letterboxdUrl } from "@/lib/films";
 import { isHttpsUrl } from "@/lib/library";
+import FilmViewings from "@/components/FilmViewings";
+import SeriesViewings from "@/components/SeriesViewings";
+import WatchSessions from "@/components/WatchSessions";
 
 const inputClass =
   "w-full rounded-lg border border-[#DCCFBD] bg-white px-3 py-2 text-sm text-[#2B2024] outline-none";
@@ -192,7 +195,8 @@ function TitleContent() {
             <p className="mt-2 text-center text-xs opacity-70">
               {t.status === "watchlist" && "Black and white until you start watching"}
               {t.status === "watching" && "Grey while you're watching"}
-              {(t.status === "seen" || t.status === "stopped") && "In full colour"}
+              {t.status === "seen" && "In full colour"}
+              {t.status === "stopped" && "Red-tinted because you stopped watching"}
             </p>
           </div>
 
@@ -206,7 +210,7 @@ function TitleContent() {
                   {t.owned && <p className="mt-1 text-xs text-[#E8B86A]">📀 I own this physically</p>}
               <button
                 type="button"
-                onClick={() => void save({ favorite: !t.favorite }, t.favorite ? "Removed from the big screen." : "On the big screen! If you already had 5, the oldest one made room.")}
+                onClick={() => void save({ favorite: !t.favorite }, t.favorite ? "Removed from favourites." : "Added to favourites.")}
                 disabled={busy}
                 aria-pressed={t.favorite}
                 aria-label={t.favorite ? "Remove from favourites" : "Add to favourites"}
@@ -279,42 +283,30 @@ function TitleContent() {
                 I own this physically (DVD, Blu-ray...)
               </label>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {!isTv ? (
-                  <label className="block text-sm">
-                    Watched on
-                    <input
-                      type="date"
-                      value={t.watched_on ?? ""}
-                      onChange={(event) => void save({ watched_on: event.target.value || null })}
-                      className={`mt-1 ${inputClass}`}
-                    />
-                  </label>
-                ) : (
-                  <>
-                    <label className="block text-sm">
-                      Started on
-                      <input
-                        type="date"
-                        value={t.started_on ?? ""}
-                        onChange={(event) => void save({ started_on: event.target.value || null })}
-                        className={`mt-1 ${inputClass}`}
-                      />
-                    </label>
-                    <label className="block text-sm">
-                      Finished on
-                      <input
-                        type="date"
-                        value={t.finished_on ?? ""}
-                        min={t.started_on ?? undefined}
-                        onChange={(event) => void save({ finished_on: event.target.value || null })}
-                        className={`mt-1 ${inputClass}`}
-                      />
-                    </label>
-                  </>
-                )}
-              </div>
+              {!isTv && (
+  <div className="mt-4">
+    <label className="block text-sm">
+      Watched on
+      <input
+        type="date"
+        value={t.watched_on ?? ""}
+        onChange={(event) =>
+          void save({ watched_on: event.target.value || null })
+        }
+        className={`mt-1 ${inputClass}`}
+      />
+    </label>
+  </div>
+)}
 
+{isTv && (
+  <SeriesViewings
+    title={t}
+    onChanged={() => void load()}
+  />
+)}
+
+           {!isTv && <FilmViewings title={t} onChanged={() => void load()} />}
               <div className="mt-4">
                 <p className="mb-1 text-sm">My rating</p>
                 <div className="rounded-xl bg-[#FBF3DF] p-3 text-[#2B2024]">
@@ -332,6 +324,7 @@ function TitleContent() {
                 )}
               </div>
             </section>
+             {isTv && <WatchSessions titleId={t.id} />}
 
             <div className="mt-5 flex flex-wrap gap-4 text-sm">
               {!isTv && t.tmdb_id && (

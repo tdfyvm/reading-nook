@@ -25,10 +25,11 @@ export type Title = {
   owned: boolean;
   favorited_at: string | null;
   genres: string[];
+  tmdb_rating: number | null;
 };
 
 export const TITLE_FIELDS =
-  "id, media_type, tmdb_id, title, release_year, poster_path, poster_url, overview, director, cast_names, runtime_minutes, season_episodes, status, rating, watched_on, started_on, finished_on, favorite, owned, favorited_at, genres";
+  "id, media_type, tmdb_id, title, release_year, poster_path, poster_url, overview, director, cast_names, runtime_minutes, season_episodes, status, rating, watched_on, started_on, finished_on, favorite, owned, favorited_at, genres, tmdb_rating";
 
 export const STATUS_OPTIONS: { value: CinemaStatus; label: string }[] = [
   { value: "seen", label: "Seen" },
@@ -52,6 +53,7 @@ export function posterSrc(
 export function posterFilter(status: CinemaStatus) {
   if (status === "watchlist") return "grayscale(1) contrast(1.1) brightness(0.8)";
   if (status === "watching") return "grayscale(0.6)";
+  if (status === "stopped") return "sepia(1) saturate(4) hue-rotate(-50deg) brightness(0.85)";
   return "none";
 }
 
@@ -81,4 +83,11 @@ export function seriesSummary(t: Title) {
   if (t.media_type !== "tv" || eps.length === 0) return "";
   const total = eps.reduce((sum, n) => sum + n, 0);
   return `${eps.length} ${eps.length === 1 ? "season" : "seasons"} · episodes per season: ${eps.join(", ")} (${total} in total)`;
+}
+
+/** The date you watched it (films) or finished it (series). */
+export function viewDate(
+  t: Pick<Title, "media_type" | "watched_on" | "finished_on" | "started_on">
+) {
+  return (t.media_type === "movie" ? t.watched_on : t.finished_on) ?? t.started_on ?? t.watched_on ?? null;
 }

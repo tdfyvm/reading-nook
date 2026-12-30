@@ -104,9 +104,6 @@ function StatsContent() {
       const y = seenYear(t);
       if (y) set.add(y);
     });
-    titles.forEach((t) => {
-      if (t.favorited_at) set.add(Number(t.favorited_at.slice(0, 4)));
-    });
     if (year) set.add(year);
     return [...set].sort((a, b) => b - a);
   }, [seen, titles, year]);
@@ -115,7 +112,9 @@ function StatsContent() {
   const films = inYear.filter((t) => t.media_type === "movie").length;
   const series = inYear.filter((t) => t.media_type === "tv").length;
   const yearMinutes = inYear.reduce((sum, t) => sum + minutesOf(t), 0);
-  const favorites = titles.filter((t) => t.favorited_at?.startsWith(`${year}-`));
+  const favorites = titles.filter(
+    (t) => t.favorite && seenYear(t) === year
+  );
 
   const allMinutes = seen.reduce((sum, t) => sum + minutesOf(t), 0);
   const missingLength = seen.filter((t) => minutesOf(t) === 0).length;
@@ -135,8 +134,23 @@ function StatsContent() {
   const minutes_ = Math.floor(rest / 60);
   const seconds_ = rest % 60;
 
+    const gaps = useMemo(
+    () =>
+      titles
+        .filter((t) => t.status === "seen" && (t.rating ?? 0) > 0 && t.tmdb_rating != null)
+        .map((t) => {
+          const mine = t.rating as number;
+          const online = Math.round(((t.tmdb_rating as number) / 2) * 100) / 100;
+          return { t, mine, online, gap: Math.abs(mine - online) };
+        })
+        .sort((a, b) => b.gap - a.gap)
+        .slice(0, 10),
+    [titles]
+  );
+  const missingOnline = seen.filter((t) => t.tmdb_id && t.tmdb_rating == null).length;
+
   async function fillMissing() {
-    const todo = titles.filter((t) => t.tmdb_id && (t.genres.length === 0 || !t.runtime_minutes));
+    const todo = titles.filter((t) => t.tmdb_id && (t.genres.length === 0 || !t.runtime_minutes || t.tmdb_rating == null));
     if (todo.length === 0) {
       setFillResult("Everything already has its details.");
       return;
@@ -167,6 +181,7 @@ function StatsContent() {
             runtime?: number | null;
             season_episodes?: number[] | null;
             director?: string | null;
+            vote?: number | null;
           } = await response.json();
 
           const patch: Record<string, unknown> = {};
@@ -174,6 +189,7 @@ function StatsContent() {
           if (!t.runtime_minutes && d.runtime) patch.runtime_minutes = d.runtime;
           if (!t.season_episodes && d.season_episodes) patch.season_episodes = d.season_episodes;
           if (!t.director && d.director) patch.director = d.director;
+                 if (t.tmdb_rating == null && d.vote != null) patch.tmdb_rating = d.vote;
 
           if (Object.keys(patch).length > 0) {
             await supabase.from("cinema_titles").update(patch).eq("id", t.id);
@@ -245,7 +261,7 @@ function StatsContent() {
 
               <h3 className="mt-6 font-serif text-xl">Favourites of {year}</h3>
               {favorites.length === 0 ? (
-                <p className="mt-2 text-sm italic opacity-70">No star was given this year.</p>
+                <p className="mt-2 text-sm italic opacity-70">No starred films or series watched or finished this year.</p>
               ) : (
                 <ul className="mt-3 flex flex-wrap gap-3">
                   {favorites.map((t) => (
@@ -257,7 +273,8 @@ function StatsContent() {
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-xs opacity-60">Based on the date each star was given.</p>
+              <p className="mt-2 text-xs opacity-60">
+                Based on the watched date for films and finished date for series. Only currently starred titles are included.</p>
             </section>
 
             <section className={card}>
@@ -302,6 +319,41 @@ function StatsContent() {
                 </p>
               )}
             </section>
+
+                     <section className={card}>
+           <h2 className="font-serif text-2xl">Rating gap</h2>
+           <p className="mt-1 text-sm opacity-70">
+             Where your rating differs most from the TMDB community score (shown out of 5). Top 10.
+           </p>
+
+           {gaps.length === 0 ? (
+             <p className="mt-3 text-sm italic opacity-70">
+               Rate some seen titles and use &quot;Fill in missing details&quot; below.
+             </p>
+           ) : (
+             <ul className="mt-4 space-y-3">
+               {gaps.map(({ t, mine, online, gap }) => (
+                 <li key={t.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-2">
+                   <Link href={`/cinema/title/${t.id}`}>
+                     <BookThumb title={t.title} src={posterSrc(t, "w185")} className="h-16 w-11 shrink-0 rounded" />
+                   </Link>
+                   <div className="min-w-0 flex-1 text-sm">
+                     <p className="truncate font-medium">{t.title}</p>
+                     <p className="text-xs opacity-70">
+                       You ★ {mine} · online ★ {online} · {mine > online ? "you liked it more" : "you liked it less"}
+                     </p>
+                   </div>
+                   <span className="font-serif text-xl text-[#E8B86A]">{gap.toFixed(1)}</span>
+                 </li>
+               ))}
+             </ul>
+           )}
+           {missingOnline > 0 && (
+             <p className="mt-2 text-xs text-[#E8B86A]">
+               {missingOnline} seen {missingOnline === 1 ? "title has" : "titles have"} no online score yet.
+             </p>
+           )}
+         </section>
 
             <section className={card}>
               <h2 className="font-serif text-2xl">Fill in missing details</h2>

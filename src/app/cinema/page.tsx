@@ -16,7 +16,7 @@ const SEATS: { href: string; icon: string; label: string; ready: boolean }[] = [
   { href: "/cinema/clubs", icon: "🍿", label: "Film clubs", ready: true },
   { href: "/cinema/books", icon: "📚", label: "Book to screen", ready: true },
   { href: "/cinema/stats", icon: "📊", label: "Box Office", ready: true },
-  { href: "/cinema/shop", icon: "📀", label: "Video Club", ready: true },
+  { href: "/cinema/shop", icon: "📀", label: "Blockbuster Video", ready: true },
 ];
 
 const CARTS = [
@@ -144,14 +144,18 @@ function CinemaContent() {
   const [favorites, setFavorites] = useState<Title[]>([]);
   const [snack, setSnack] = useState<string | null>(null);
 
-  useEffect(() => {
+    useEffect(() => {
     let cancelled = false;
 
     async function load() {
+      console.log("Starting Supabase getUser");
+
       const {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser();
+
+      console.log("Cinema auth result:", { user, authError });
 
       if (cancelled) return;
 
@@ -160,14 +164,29 @@ function CinemaContent() {
         return;
       }
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("cinema_titles")
-        .select("id, title, poster_path, poster_url, media_type")
+        .select("id, title, poster_path, poster_url, media_type, watched_on, finished_on, started_on, favorited_at, created_at")
         .eq("favorite", true)
-        .order("favorited_at", { ascending: true })
-        .limit(5);
 
-      if (!cancelled) setFavorites((data ?? []) as unknown as Title[]);
+      if (error) {
+        console.error("Couldn't load cinema favourites:", error);
+      } else {
+        console.log("Cinema favourites returned:", data);
+      }
+
+      const key = (r: Record<string, string | null>) =>
+        r.finished_on ?? r.watched_on ?? r.started_on ?? (r.created_at as string).slice(0, 10);
+
+      const sorted = ((data ?? []) as unknown as Record<string, string | null>[]).sort(
+        (a, b) =>
+          key(a).localeCompare(key(b)) ||
+          (a.favorited_at ?? "").localeCompare(b.favorited_at ?? "")
+      );
+
+      if (!cancelled) {
+        setFavorites(sorted.slice(-5) as unknown as Title[]);
+      }
     }
 
     void load();

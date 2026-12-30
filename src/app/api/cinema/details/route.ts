@@ -51,5 +51,9 @@ export async function GET(request: Request) {
     runtime: type === "movie" ? (d.runtime ?? null) : ((d.episode_run_time ?? [])[0] ?? null),
     season_episodes: type === "tv" && seasons.length > 0 ? seasons : null,
     genres: ((d.genres ?? []) as { name: string }[]).map((g) => g.name).slice(0,6),
+        vote:
+      typeof d.vote_average === "number" && (d.vote_count ?? 0) >= 20
+        ? Math.round(d.vote_average * 10) / 10
+        : null,
   });
 }

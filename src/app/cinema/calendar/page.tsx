@@ -16,19 +16,6 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type Entry = { t: Title; colored: boolean };
 
-function eachDay(start: string, end: string, cap = 400) {
-  const [sy, sm, sd] = start.split("-").map(Number);
-  const [ey, em, ed] = end.split("-").map(Number);
-  const out: string[] = [];
-  let time = Date.UTC(sy, sm - 1, sd);
-  const last = Date.UTC(ey, em - 1, ed);
-  while (time <= last && out.length < cap) {
-    out.push(new Date(time).toISOString().slice(0, 10));
-    time += 86400000;
-  }
-  return out;
-}
-
 function key(year: number, month: number, day: number) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
@@ -40,6 +27,8 @@ function CalendarContent() {
   const [year, setYear] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [viewings, setViewings] = useState<{ title_id: string; viewed_on: string }[]>([]);
+  const [sessions, setSessions] = useState<{ title_id: string; watched_on: string }[]>([]);
 
   useEffect(() => {
     const t = todayKey();
@@ -68,6 +57,11 @@ function CalendarContent() {
       if (cancelled) return;
       if (loadError) setError("Couldn't load your calendar: " + loadError.message);
       else setTitles((data ?? []) as Title[]);
+         const { data: v } = await supabase.from("cinema_viewings").select("title_id, viewed_on");
+   const { data: s } = await supabase.from("cinema_watch_sessions").select("title_id, watched_on");
+   if (cancelled) return;
+   setViewings((v ?? []) as { title_id: string; viewed_on: string }[]);
+   setSessions((s ?? []) as { title_id: string; watched_on: string }[]);
       setLoading(false);
     }
 
@@ -78,8 +72,9 @@ function CalendarContent() {
     };
   }, [router]);
 
-  const byDate = useMemo(() => {
+    const byDate = useMemo(() => {
     const map = new Map<string, Entry[]>();
+    const byId = new Map(titles.map((t) => [t.id, t]));
 
     function put(date: string, entry: Entry) {
       const list = map.get(date) ?? [];
@@ -92,22 +87,24 @@ function CalendarContent() {
     for (const t of titles) {
       if (t.media_type === "movie") {
         if (t.watched_on) put(t.watched_on, { t, colored: true });
-        continue;
+      } else {
+        if (t.started_on) put(t.started_on, { t, colored: false });
+        if (t.finished_on) put(t.finished_on, { t, colored: true });
       }
+    }
 
-      const end = t.finished_on ?? (t.status === "watching" ? today : null);
+    for (const v of viewings) {
+      const t = byId.get(v.title_id);
+      if (t && t.media_type === "movie") put(v.viewed_on, { t, colored: true });
+    }
 
-      if (t.started_on && end && end >= t.started_on) {
-        eachDay(t.started_on, end).forEach((day) => put(day, { t, colored: false }));
-      } else if (t.started_on) {
-        put(t.started_on, { t, colored: false });
-      }
-
-      if (t.finished_on) put(t.finished_on, { t, colored: true });
+    for (const s of sessions) {
+      const t = byId.get(s.title_id);
+      if (t && t.media_type === "tv") put(s.watched_on, { t, colored: false });
     }
 
     return map;
-  }, [titles, today]);
+  }, [titles, viewings, sessions]);
 
   const doneThisYear = titles.filter((t) => {
     const d = t.media_type === "movie" ? t.watched_on : t.finished_on;
@@ -124,8 +121,7 @@ function CalendarContent() {
             <p className="text-xs uppercase tracking-[0.3em] text-[#E8B86A]">The Reading Nook Cinema</p>
             <h1 className="font-serif text-4xl">Cinema calendar</h1>
             <p className="mt-1 text-sm opacity-80">
-              {doneThisYear} finished in {year}. Series are grey on every day between start and finish, and in
-              colour on the day you finished.
+              {doneThisYear} finished in {year}. Films show on the day you watched them (and every rewatch). Series show on their start date and watching sessions in grey, and on the finish date in colour.
             </p>
           </div>
           <div className="flex items-center gap-2">

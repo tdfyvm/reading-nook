@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import BookThumb from "@/components/BookThumb";
 import CinemaSearch from "@/components/CinemaSearch";
-import { STATUS_OPTIONS, TITLE_FIELDS, posterFilter, posterSrc, type CinemaStatus, type Title } from "@/lib/cinema";
+import { STATUS_OPTIONS, TITLE_FIELDS, posterFilter, posterSrc, type CinemaStatus, type Title, viewDate } from "@/lib/cinema";
 
 type Filter = "all" | CinemaStatus;
 
@@ -18,6 +18,7 @@ function VaultContent() {
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sort, setSort] = useState<"az" | "old" | "new">("az");
 
   const load = useCallback(async () => {
     const {
@@ -44,12 +45,26 @@ function VaultContent() {
     void load();
   }, [load]);
 
-  const visible = useMemo(() => {
+    const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return titles.filter(
+    const list = titles.filter(
       (t) => (filter === "all" || t.status === filter) && t.title.toLowerCase().includes(q)
     );
-  }, [titles, filter, search]);
+    const byTitle = (a: Title, b: Title) =>
+      a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true });
+
+    if (sort === "az") return list.sort(byTitle);
+
+    const dir = sort === "old" ? 1 : -1;
+    return list.sort((a, b) => {
+      const da = viewDate(a);
+      const db = viewDate(b);
+      if (!da && !db) return byTitle(a, b);
+      if (!da) return 1;
+      if (!db) return -1;
+      return da.localeCompare(db) * dir || byTitle(a, b);
+    });
+  }, [titles, filter, search, sort]);
 
   const count = (value: Filter) =>
     value === "all" ? titles.length : titles.filter((t) => t.status === value).length;
@@ -104,6 +119,16 @@ function VaultContent() {
           placeholder="Find a title..."
           className="mb-6 w-full max-w-sm rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm placeholder:text-white/50"
         />
+             <select
+       value={sort}
+       onChange={(event) => setSort(event.target.value as "az" | "old" | "new")}
+       aria-label="Sort order"
+       className="mb-6 ml-3 rounded-full border border-white/20 bg-[#2A1E24] px-4 py-2 text-sm"
+     >
+       <option value="az">A to Z</option>
+       <option value="old">Date: old to new</option>
+       <option value="new">Date: new to old</option>
+     </select>
 
         {error && <p role="alert" className="mb-4 text-sm text-red-300">{error}</p>}
 

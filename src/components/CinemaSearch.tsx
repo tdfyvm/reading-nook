@@ -80,6 +80,7 @@ export default function CinemaSearch({ onAdded }: { onAdded: () => void }) {
       runtime?: number | null;
       season_episodes?: number[] | null;
       genres?: string[];
+      vote?: number | null;
     } = {};
 
     try {
@@ -104,6 +105,7 @@ export default function CinemaSearch({ onAdded }: { onAdded: () => void }) {
       runtime_minutes: details.runtime ?? null,
       season_episodes: details.season_episodes ?? null,
       genres: details.genres ?? [],
+      tmdb_rating: details.vote ?? null,
       status,
       ...statusDates(hit.media_type, status, { watched_on: null, started_on: null, finished_on: null }),
     });

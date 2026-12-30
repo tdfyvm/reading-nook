@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import BookThumb from "@/components/BookThumb";
 import StarRating from "@/components/StarRating";
 import { posterUrl, formatDate } from "@/lib/films";
+import FilmClubFriends from "@/components/FilmClubFriends";
 
 type Review = { username: string; rating: number | null; body: string | null; mine: boolean };
 type ClubTitle = {
@@ -313,6 +314,9 @@ function ClubContent() {
               </button>
             </div>
           </section>
+        )}
+                {club.is_owner && (
+          <FilmClubFriends clubId={clubId} memberIds={club.members.map((m) => m.user_id)} />
         )}
 
         <section className="mb-6 rounded-2xl border border-white/10 bg-white/5 p-5">

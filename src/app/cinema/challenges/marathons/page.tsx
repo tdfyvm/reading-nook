@@ -320,6 +320,13 @@ function MarathonsContent() {
     await load();
   }
 
+    async function deletePast(id: string) {
+    if (!window.confirm("Delete this marathon from the log?")) return;
+    const { error: deleteError } = await supabase.from("cinema_marathons").delete().eq("id", id);
+    if (deleteError) return setError(deleteError.message);
+    await load();
+  }
+
   const slots = kind === "movie" ? Math.min(20, Math.max(0, Number(count) || 0)) : 1;
   const options = vault.filter((t) => t.media_type === kind);
 
@@ -571,6 +578,9 @@ function MarathonsContent() {
                     <p className="text-xs text-[#786956]">
                       {m.titles.length > 0 ? m.titles.map((t) => t.title).join(", ") : "Titles removed from the vault"}
                     </p>
+                                     <button type="button" onClick={() => void deletePast(m.id)} className="mt-1 text-xs text-red-700 underline">
+                   Delete from log
+                 </button>
                   </li>
                 ))}
               </ul>

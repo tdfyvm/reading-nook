@@ -9,9 +9,9 @@ const CARDS = [
   { n: 1, href: "/cinema/challenges/wheels", icon: "🎡", title: "The Wheel", tag: "Spin for your next watch", bg: "linear-gradient(160deg,#F7C6C7,#CFCBF0)", ready: true },
   { n: 2, href: "/cinema/challenges/genres", icon: "🗂️", title: "Genre Lists", tag: "One list per genre", bg: "linear-gradient(160deg,#FBE0B5,#CDE8C6)", ready: true },
   { n: 3, href: "/cinema/challenges/marathons", icon: "🛋️", title: "Marathons", tag: "Blankets, pillows, back to back", bg: "linear-gradient(160deg,#BFE3E8,#EBCBEF)", ready: true },
-  { n: 4, href: "#", icon: "❔", title: "Coming soon", tag: "Challenge no. 4", bg: "linear-gradient(160deg,#3A3036,#241A1F)", ready: false },
-  { n: 5, href: "#", icon: "❔", title: "Coming soon", tag: "Challenge no. 5", bg: "linear-gradient(160deg,#3A3036,#241A1F)", ready: false },
-  { n: 6, href: "#", icon: "❔", title: "Coming soon", tag: "Challenge no. 6", bg: "linear-gradient(160deg,#3A3036,#241A1F)", ready: false },
+  { n: 4, href: "/cinema/challenges/chains", icon: "⛓️", title: "Chain Link", tag: "One film leads to the next", bg: "linear-gradient(160deg,#C9CED6,#A8DADC)", ready: true },
+  { n: 5, href: "/cinema/challenges/alphabet", icon: "🔤", title: "Alphabet", tag: "A film for every letter", bg: "linear-gradient(160deg,#FFF1A8,#F9B4E3)", ready: true },
+  { n: 6, href: "/cinema/challenges/oscars", icon: "🏆", title: "Oscars Death Race", tag: "Watch every nominee in time", bg: "linear-gradient(160deg,#F3D27A,#C98F2E)", ready: true },
 ];
 
 function HubContent() {
